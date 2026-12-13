@@ -29,6 +29,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    proxyClientMaxBodySize: "105mb",
+  },
   async headers() {
     return [
       {

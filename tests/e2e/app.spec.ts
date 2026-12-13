@@ -11,7 +11,7 @@ test.describe("EKASAAR — Guest Mode, Auth Redirects & Core APIs", () => {
     expect(finalUrl.pathname).not.toBe("/login");
 
     await expect(
-      page.getByRole("heading", { level: 1, name: /Every PDF, Document, Image/i }),
+      page.getByRole("heading", { level: 1, name: /Every tool you need to work with PDFs, Docs & Images/i }),
     ).toBeVisible();
   });
 
@@ -24,7 +24,7 @@ test.describe("EKASAAR — Guest Mode, Auth Redirects & Core APIs", () => {
       page.getByRole("heading", { level: 1, name: /All Document & AI Tools/i }),
     ).toBeVisible();
 
-    const searchInput = page.getByPlaceholder(/Filter by tool name or format/i);
+    const searchInput = page.getByPlaceholder(/Filter by name or format/i);
     await expect(searchInput).toBeVisible();
     await searchInput.fill("merge");
     await expect(page.getByText(/Merge PDF/i).first()).toBeVisible();
