@@ -1,0 +1,24 @@
+{
+  "name": "@ekasaar/workers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "dev:ai": "bun --watch src/ai-worker.ts",
+    "start": "bun src/index.ts",
+    "start:ai": "bun src/ai-worker.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@angkorgate/sdk": "^0.4.0",
+    "@ekasaar/config": "workspace:*",
+    "@ekasaar/database": "workspace:*",
+    "@ekasaar/processing": "workspace:*",
+    "@ekasaar/shared": "workspace:*",
+    "@ekasaar/storage": "workspace:*",
+    "@ekasaar/validation": "workspace:*",
+    "bullmq": "^6.7.14",
+    "ioredis": "^6.1.1"
+  }
+}

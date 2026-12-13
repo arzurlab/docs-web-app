@@ -1,0 +1,37 @@
+FROM oven/bun:1.4.0-debian AS base
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    openssl \
+    python3 \
+    python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip3 install --break-system-packages --no-cache-dir pymupdf pdfplumber pypdf pillow
+
+COPY package.json bun.lock ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY apps/workers/package.json ./apps/workers/package.json
+COPY packages/config/package.json ./packages/config/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
+COPY packages/validation/package.json ./packages/validation/package.json
+COPY packages/database/package.json ./packages/database/package.json
+COPY packages/storage/package.json ./packages/storage/package.json
+COPY packages/processing/package.json ./packages/processing/package.json
+
+RUN bun install --frozen-lockfile
+
+COPY . .
+RUN bunx prisma generate --schema=prisma/schema.prisma
+RUN bun --cwd apps/web build
+
+RUN useradd -m -u 1001 ekasaarweb && mkdir -p /data/storage && chown -R ekasaarweb:ekasaarweb /app /data
+USER ekasaarweb
+
+EXPOSE 3000
+ENV NODE_ENV=production
+ENV PYTHON_EXECUTABLE=python3
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+CMD ["bun", "--cwd", "apps/web", "start"]

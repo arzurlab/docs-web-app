@@ -1,0 +1,19 @@
+{
+  "name": "@ekasaar/validation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ekasaar/config": "workspace:*",
+    "@ekasaar/shared": "workspace:*",
+    "jszip": "^3.10.2",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/sanitize-html": "^2.16.0"
+  }
+}

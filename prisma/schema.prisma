@@ -1,0 +1,475 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ApplicationRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum ToolAccessLevel {
+  PUBLIC_GUEST
+  AUTHENTICATED
+  ADMIN_ONLY
+}
+
+enum StorageProviderType {
+  LOCAL
+  R2
+  S3
+}
+
+enum FileKind {
+  INPUT
+  OUTPUT
+  TEMP
+  WORKSPACE
+  SIGNATURE_ASSET
+}
+
+enum JobStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum JobFileRole {
+  INPUT
+  OUTPUT
+  AUXILIARY
+}
+
+enum SignatureKind {
+  DRAWN
+  TYPED
+  UPLOADED
+}
+
+model UserProfile {
+  id                String          @id @default(cuid())
+  angkorGateSubject String          @unique
+  email             String?
+  displayName       String?
+  avatarUrl         String?
+  applicationRole   ApplicationRole @default(USER)
+  idpRoles          String[]        @default([])
+  idpPermissions    String[]        @default([])
+  isSuspended       Boolean         @default(false)
+  suspendedReason   String?
+  storageQuotaBytes BigInt          @default(2147483648) // 2 GB default
+  dailyJobQuota     Int             @default(200)
+  lastLoginAt       DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  preference          UserPreference?
+  files               File[]
+  folders             Folder[]
+  favorites           Favorite[]
+  shares              DocumentShare[]
+  jobs                ProcessingJob[]
+  histories           ProcessingHistory[]
+  signatures          Signature[]
+  forms               DocumentForm[]
+  activities          UserActivity[]
+  auditLogs           AuditLog[]          @relation("AuditActor")
+  transferredSessions GuestSession[]      @relation("GuestTransferTarget")
+
+  @@index([email])
+  @@index([applicationRole])
+}
+
+model UserPreference {
+  id                  String      @id @default(cuid())
+  userProfileId       String      @unique
+  theme               String      @default("system")
+  defaultOutputFormat String      @default("pdf")
+  autoSaveToWorkspace Boolean     @default(true)
+  ocrLanguages        String      @default("eng")
+  emailNotifications  Boolean     @default(false)
+  preferencesJson     Json?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model GuestSession {
+  id                  String       @id @default(cuid())
+  sessionTokenHash    String       @unique
+  ipHash              String?
+  userAgent           String?
+  isActive            Boolean      @default(true)
+  transferredToUserId String?
+  transferredAt       DateTime?
+  expiresAt           DateTime
+  lastSeenAt          DateTime     @default(now())
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  transferredToUser UserProfile?        @relation("GuestTransferTarget", fields: [transferredToUserId], references: [id], onDelete: SetNull)
+  usages            GuestUsage[]
+  files             File[]
+  jobs              ProcessingJob[]
+  histories         ProcessingHistory[]
+  forms             DocumentForm[]
+  activities        UserActivity[]
+
+  @@index([expiresAt])
+  @@index([isActive])
+}
+
+model GuestUsage {
+  id                 String       @id @default(cuid())
+  guestSessionId     String
+  dateKey            String
+  jobsCount          Int          @default(0)
+  filesUploadedCount Int          @default(0)
+  bytesUploaded      BigInt       @default(0)
+  bytesStored        BigInt       @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  guestSession GuestSession @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([guestSessionId, dateKey])
+  @@index([dateKey])
+}
+
+model Folder {
+  id          String      @id @default(cuid())
+  name        String
+  color       String?
+  parentId    String?
+  ownerUserId String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  owner    UserProfile @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  parent   Folder?     @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Folder[]    @relation("FolderHierarchy")
+  files    File[]
+
+  @@unique([ownerUserId, parentId, name])
+  @@index([ownerUserId])
+  @@index([parentId])
+}
+
+model File {
+  id              String              @id @default(cuid())
+  originalName    String
+  safeName        String
+  storageProvider StorageProviderType @default(LOCAL)
+  storageKey      String              @unique
+  mimeType        String
+  extension       String
+  sizeBytes       BigInt
+  checksumSha256  String
+  kind            FileKind            @default(INPUT)
+  pageCount       Int?
+  width           Int?
+  height          Int?
+  metadataJson    Json?
+  ownerUserId     String?
+  guestSessionId  String?
+  folderId        String?
+  isTemporary     Boolean             @default(false)
+  isDeleted       Boolean             @default(false)
+  expiresAt       DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  owner             UserProfile?        @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  guestSession      GuestSession?       @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+  folder            Folder?             @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  favorites         Favorite[]
+  shares            DocumentShare[]
+  jobFiles          ProcessingJobFile[]
+  historyOutputs    ProcessingHistory[] @relation("HistoryOutputFile")
+  signatures        Signature[]
+  sourceForms       DocumentForm[]      @relation("FormSourceFile")
+  outputForms       DocumentForm[]      @relation("FormOutputFile")
+
+  @@index([ownerUserId, isDeleted])
+  @@index([guestSessionId, isDeleted])
+  @@index([folderId])
+  @@index([expiresAt])
+}
+
+model Favorite {
+  id            String      @id @default(cuid())
+  userProfileId String
+  fileId        String?
+  toolSlug      String?
+  createdAt     DateTime    @default(now())
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  file        File?       @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([userProfileId, fileId])
+  @@unique([userProfileId, toolSlug])
+  @@index([userProfileId])
+}
+
+model DocumentShare {
+  id              String      @id @default(cuid())
+  fileId          String
+  createdByUserId String
+  shareTokenHash  String      @unique
+  allowDownload   Boolean     @default(true)
+  maxDownloads    Int?
+  downloadCount   Int         @default(0)
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime    @default(now())
+
+  file      File        @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdBy UserProfile @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([fileId])
+  @@index([expiresAt])
+}
+
+model ToolCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  icon        String
+  sortOrder   Int      @default(0)
+  isEnabled   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tools Tool[]
+}
+
+model Tool {
+  id               String          @id @default(cuid())
+  slug             String          @unique
+  name             String
+  description      String
+  categoryId       String
+  icon             String
+  inputFormats     String[]
+  outputFormats    String[]
+  processingEngine String
+  workerQueue      String          @default("document-jobs")
+  accessLevel      ToolAccessLevel @default(PUBLIC_GUEST)
+  guestEnabled     Boolean         @default(true)
+  isEnabled        Boolean         @default(true)
+  isFeatured       Boolean         @default(false)
+  maxFileSizeBytes BigInt          @default(26214400)
+  maxFilesCount    Int             @default(10)
+  sortOrder        Int             @default(0)
+  configSchemaJson Json?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  category ToolCategory    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  jobs     ProcessingJob[]
+
+  @@index([categoryId])
+  @@index([accessLevel, isEnabled])
+}
+
+model Conversion {
+  id                String   @id @default(cuid())
+  pairKey           String   @unique
+  sourceFormat      String
+  targetFormat      String
+  category          String
+  processingEngine  String
+  workerQueue       String   @default("conversion-jobs")
+  isLossy           Boolean  @default(false)
+  requiresOcr       Boolean  @default(false)
+  maxFileSizeBytes  BigInt   @default(26214400)
+  supportedFeatures String[] @default([])
+  limitations       String[] @default([])
+  isEnabled         Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([sourceFormat, targetFormat])
+  @@index([isEnabled])
+}
+
+model ProcessingJob {
+  id                String    @id @default(cuid())
+  queueJobId        String?
+  queueName         String    @default("document-jobs")
+  toolSlug          String
+  toolId            String?
+  status            JobStatus @default(PENDING)
+  progress          Int       @default(0)
+  stage             String?
+  optionsJson       Json?
+  resultSummaryJson Json?
+  errorCode         String?
+  errorMessage      String?
+  attempts          Int       @default(0)
+  maxAttempts       Int       @default(2)
+  ownerUserId       String?
+  guestSessionId    String?
+  workerId          String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  durationMs        Int?
+  expiresAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tool         Tool?               @relation(fields: [toolId], references: [id], onDelete: SetNull)
+  owner        UserProfile?        @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  guestSession GuestSession?       @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+  files        ProcessingJobFile[]
+  history      ProcessingHistory?
+
+  @@index([ownerUserId, createdAt])
+  @@index([guestSessionId, createdAt])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model ProcessingJobFile {
+  id         String      @id @default(cuid())
+  jobId      String
+  fileId     String
+  role       JobFileRole @default(INPUT)
+  orderIndex Int         @default(0)
+  createdAt  DateTime    @default(now())
+
+  job  ProcessingJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  file File          @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, role])
+  @@index([fileId])
+}
+
+model ProcessingHistory {
+  id             String    @id @default(cuid())
+  jobId          String    @unique
+  toolSlug       String
+  toolName       String
+  inputSummary   String
+  outputFileId   String?
+  status         JobStatus
+  durationMs     Int?
+  ownerUserId    String?
+  guestSessionId String?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  job          ProcessingJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  outputFile   File?         @relation("HistoryOutputFile", fields: [outputFileId], references: [id], onDelete: SetNull)
+  owner        UserProfile?  @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  guestSession GuestSession? @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, createdAt])
+  @@index([guestSessionId, createdAt])
+}
+
+model Signature {
+  id            String        @id @default(cuid())
+  userProfileId String
+  label         String
+  kind          SignatureKind @default(DRAWN)
+  dataUrl       String?
+  fileId        String?
+  fontFamily    String?
+  isDefault     Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  file        File?       @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@index([userProfileId])
+}
+
+model DocumentForm {
+  id               String        @id @default(cuid())
+  title            String
+  sourceFileId     String?
+  outputFileId     String?
+  ownerUserId      String?
+  guestSessionId   String?
+  fieldsSchemaJson Json
+  valuesJson       Json?
+  isFlattened      Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  sourceFile   File?         @relation("FormSourceFile", fields: [sourceFileId], references: [id], onDelete: SetNull)
+  outputFile   File?         @relation("FormOutputFile", fields: [outputFileId], references: [id], onDelete: SetNull)
+  owner        UserProfile?  @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  guestSession GuestSession? @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+  @@index([guestSessionId])
+}
+
+model UserActivity {
+  id             String        @id @default(cuid())
+  userProfileId  String?
+  guestSessionId String?
+  action         String
+  resourceType   String
+  resourceId     String?
+  metadataJson   Json?
+  ipHash         String?
+  createdAt      DateTime      @default(now())
+
+  userProfile  UserProfile?  @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  guestSession GuestSession? @relation(fields: [guestSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userProfileId, createdAt])
+  @@index([guestSessionId, createdAt])
+}
+
+model SystemSetting {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  category        String
+  valueJson       Json
+  description     String?
+  updatedByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([category])
+}
+
+model AuditLog {
+  id           String       @id @default(cuid())
+  actorUserId  String?
+  actorSubject String?
+  actorRole    String?
+  action       String
+  targetType   String
+  targetId     String?
+  beforeJson   Json?
+  afterJson    Json?
+  ipHash       String?
+  userAgent    String?
+  createdAt    DateTime     @default(now())
+
+  actor UserProfile? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+}

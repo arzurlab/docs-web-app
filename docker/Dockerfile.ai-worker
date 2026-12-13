@@ -1,0 +1,40 @@
+FROM oven/bun:1.4.0-debian
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    openssl \
+    python3 \
+    python3-pip \
+    libglib2.0-0 \
+    libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip3 install --break-system-packages --no-cache-dir "rembg[cpu]" onnxruntime pillow
+
+COPY package.json bun.lock ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY apps/workers/package.json ./apps/workers/package.json
+COPY packages/config/package.json ./packages/config/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
+COPY packages/validation/package.json ./packages/validation/package.json
+COPY packages/database/package.json ./packages/database/package.json
+COPY packages/storage/package.json ./packages/storage/package.json
+COPY packages/processing/package.json ./packages/processing/package.json
+
+RUN bun install --frozen-lockfile
+
+COPY . .
+RUN bunx prisma generate --schema=prisma/schema.prisma
+
+RUN useradd -m -u 1001 aiworker \
+    && mkdir -p /data/storage /home/aiworker/.u2net \
+    && chown -R aiworker:aiworker /app /data /home/aiworker/.u2net
+USER aiworker
+
+ENV NODE_ENV=production
+ENV PYTHON_EXECUTABLE=python3
+ENV U2NET_HOME=/home/aiworker/.u2net
+HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
+  CMD ["python3", "-c", "import os, rembg, onnxruntime, PIL; d = os.environ.get('U2NET_HOME', '/home/aiworker/.u2net'); assert os.path.isdir(d) and os.access(d, os.W_OK)"]
+CMD ["bun", "--cwd", "apps/workers", "start:ai"]

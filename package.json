@@ -1,34 +1,53 @@
 {
-  "name": "docs-web-app",
-  "version": "0.1.0",
+  "name": "ekasaar",
+  "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "bun --cwd apps/web dev",
+    "dev:web": "bun --cwd apps/web dev",
+    "dev:workers": "bun --cwd apps/workers dev",
+    "dev:ai-worker": "bun --cwd apps/workers dev:ai",
+    "build": "bun --cwd apps/web build",
+    "start": "bun --cwd apps/web start",
+    "lint": "bun --cwd apps/web lint",
+    "typecheck": "bun --cwd apps/web typecheck && bun --cwd apps/workers typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "bunx prisma generate --schema=prisma/schema.prisma",
+    "db:migrate": "bunx prisma migrate dev --schema=prisma/schema.prisma",
+    "db:push": "bunx prisma db push --schema=prisma/schema.prisma",
+    "db:seed": "bun run prisma/seed.ts",
+    "cleanup": "bun run scripts/cleanup-expired.ts",
+    "format": "prettier --write ."
   },
   "dependencies": {
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "@ekasaar/config": "workspace:*",
+    "@ekasaar/database": "workspace:*",
+    "@ekasaar/processing": "workspace:*",
+    "@ekasaar/shared": "workspace:*",
+    "@ekasaar/storage": "workspace:*",
+    "@ekasaar/validation": "workspace:*",
+    "@prisma/client": "6.19.3"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22.0.0",
+    "prettier": "^3.6.2",
+    "prisma": "6.19.3",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
   },
   "packageManager": "bun@1.4.0",
-  "ignoreScripts": [
-    "sharp",
-    "unrs-resolver"
-  ],
   "trustedDependencies": [
+    "@prisma/client",
+    "@prisma/engines",
+    "prisma",
     "sharp",
     "unrs-resolver"
   ]

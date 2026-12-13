@@ -1,0 +1,14 @@
+{
+  "name": "@ekasaar/database",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ekasaar/config": "workspace:*",
+    "@ekasaar/shared": "workspace:*",
+    "@prisma/client": "6.19.3"
+  }
+}

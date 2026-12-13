@@ -1,0 +1,36 @@
+{
+  "name": "@ekasaar/processing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ekasaar/config": "workspace:*",
+    "@ekasaar/database": "workspace:*",
+    "@ekasaar/shared": "workspace:*",
+    "@ekasaar/storage": "workspace:*",
+    "@ekasaar/validation": "workspace:*",
+    "bullmq": "^6.7.14",
+    "docx": "^9.16.2",
+    "exceljs": "^4.4.0",
+    "fast-xml-parser": "^5.12.1",
+    "ioredis": "^6.1.1",
+    "js-yaml": "^5.6.0",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
+    "marked": "^18.4.1",
+    "pdf-lib": "^1.17.1",
+    "pptxgenjs": "^4.0.1",
+    "sanitize-html": "^2.18.2",
+    "sharp": "^0.35.6",
+    "tar": "^8.1.8",
+    "tesseract.js": "^7.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/sanitize-html": "^2.16.0"
+  }
+}

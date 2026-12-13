@@ -1,0 +1,125 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: ekasaar-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - ekasaar_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    container_name: ekasaar-web
+    restart: unless-stopped
+    profiles: ["web", "full"]
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      QUEUE_MODE: bullmq
+      STORAGE_LOCAL_DIR: /data/storage
+      PYTHON_EXECUTABLE: python3
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ekasaar_storage_data:/data/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    cpus: 2.0
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    container_name: ekasaar-worker
+    restart: unless-stopped
+    profiles: ["workers", "full"]
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      QUEUE_MODE: bullmq
+      STORAGE_LOCAL_DIR: /data/storage
+    volumes:
+      - ekasaar_storage_data:/data/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    cpus: 2.0
+
+  ai-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ai-worker
+    container_name: ekasaar-ai-worker
+    restart: unless-stopped
+    profiles: ["workers", "ai", "full"]
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      QUEUE_MODE: bullmq
+      STORAGE_LOCAL_DIR: /data/storage
+      AI_PROVIDER: python-rembg
+      BACKGROUND_REMOVAL_PROVIDER: python-rembg
+      U2NET_HOME: /home/aiworker/.u2net
+    volumes:
+      - ekasaar_storage_data:/data/storage
+      - ekasaar_ai_models:/home/aiworker/.u2net
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os, rembg, onnxruntime, PIL; d = os.environ.get('U2NET_HOME', '/home/aiworker/.u2net'); assert os.path.isdir(d) and os.access(d, os.W_OK)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    cpus: 2.0
+
+  angkorgate:
+    # Local development IAM only — do NOT use `start-dev` in production.
+    # For production deployments, override ANGKORGATE_CMD=start and set ANGKORGATE_HOSTNAME
+    # to your public HTTPS issuer URL (with TLS terminated at a reverse proxy).
+    image: ghcr.io/whospiko/angkorgate:latest
+    container_name: ekasaar-angkorgate
+    restart: unless-stopped
+    profiles: ["iam", "full"]
+    command:
+      - "${ANGKORGATE_CMD:-start-dev}"
+      - "--hostname=${ANGKORGATE_HOSTNAME:-http://localhost:8080}"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ekasaar_angkorgate_data:/data
+
+volumes:
+  ekasaar_redis_data:
+  ekasaar_storage_data:
+  ekasaar_ai_models:
+  ekasaar_angkorgate_data:
