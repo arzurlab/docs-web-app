@@ -81,7 +81,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "Merge PDF",
     shortDescription: "Combine multiple PDF documents into a single file in your chosen order.",
     description:
-      "Merge two or more PDF documents into a single unified PDF while preserving page geometry, vector graphics, and text streams.",
+      "Combine two or more PDFs into a single document in your chosen order while keeping original formatting and quality.",
     categorySlug: "pdf-organize",
     icon: "Combine",
     inputFormats: ["pdf"],
@@ -110,7 +110,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "Split PDF",
     shortDescription: "Split a PDF by page ranges or burst every page into individual PDF files.",
     description:
-      "Separate a multi-page PDF into custom page ranges (e.g., 1-3, 4-6) or burst each page into individual PDF documents packaged as a ZIP archive.",
+      "Separate a multi-page PDF into custom page ranges or split every page into individual files bundled as a ZIP archive.",
     categorySlug: "pdf-organize",
     icon: "Scissors",
     inputFormats: ["pdf"],
@@ -217,7 +217,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "Organize PDF",
     shortDescription: "Reorder, duplicate, rotate pages, and insert blank pages anywhere.",
     description:
-      "Restructure a PDF by specifying a custom page order, duplicating pages, rotating individual pages, or inserting blank pages using `blank` tokens.",
+      "Restructure any PDF by reordering, duplicating, rotating pages, or inserting blank pages wherever needed.",
     categorySlug: "pdf-organize",
     icon: "LayoutGrid",
     inputFormats: ["pdf"],
@@ -260,7 +260,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "Rotate PDF",
     shortDescription: "Rotate all or selected PDF pages by 90°, 180°, or 270°.",
     description:
-      "Permanently update page orientation flags across an entire PDF or on targeted page ranges.",
+      "Permanently rotate all pages or selected page ranges in your PDF to the right orientation.",
     categorySlug: "pdf-organize",
     icon: "RotateCw",
     inputFormats: ["pdf"],
@@ -298,9 +298,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "crop-pdf",
     name: "Crop PDF",
-    shortDescription: "Trim page margins from top, bottom, left, and right in points.",
+    shortDescription: "Trim excess margins and whitespace from PDF pages.",
     description:
-      "Adjust PDF CropBox and MediaBox boundaries across all or selected pages to trim excess whitespace or printer bleed marks.",
+      "Trim top, bottom, left, and right margins across all or selected PDF pages to remove extra whitespace or bleed marks.",
     categorySlug: "pdf-organize",
     icon: "Crop",
     inputFormats: ["pdf"],
@@ -326,7 +326,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "Add Page Numbers",
     shortDescription: "Stamp formatted page numbers onto PDF headers or footers.",
     description:
-      "Insert customizable page numbering (`Page {n} of {total}`) at six standard page positions with configurable starting page and typography.",
+      "Add customizable page numbers in six header or footer positions with your choice of starting page, font, and style.",
     categorySlug: "pdf-organize",
     icon: "Hash",
     inputFormats: ["pdf"],
@@ -406,9 +406,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "edit-pdf",
     name: "PDF Editor",
-    shortDescription: "Acrobat-style PDF editor: edit existing text, add styled text, whiteout, shapes, highlights, ink, stamps, and images.",
+    shortDescription: "Edit PDF text, add shapes, highlights, ink, stamps, images, and signatures.",
     description:
-      "Full interactive PDF editor with HiDPI page rendering, in-place existing text detection and replacement, multiline styled text (Helvetica, Times, Courier with bold/italic/alignment), whiteout masks, shapes (rectangle, ellipse, line, arrow), highlights, underlines, strikethroughs, freehand ink, sticky comments, stamps, images, and signatures with drag/resize and undo/redo.",
+      "Interactive PDF editor to modify existing text, add styled text, whiteout, shapes, highlights, ink, comments, stamps, and images.",
     categorySlug: "pdf-edit",
     icon: "FilePenLine",
     inputFormats: ["pdf"],
@@ -458,9 +458,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "sign-pdf",
     name: "Sign PDF",
-    shortDescription: "Draw, type, or upload an electronic signature and place it onto any PDF page.",
+    shortDescription: "Draw, type, or upload a signature and place it onto any PDF page.",
     description:
-      "Create visual electronic signatures (drawn ink, calligraphic typography, or uploaded PNG) and position/resize them on PDF pages. Authenticated AngkorGate users can save reusable signatures. Note: Produces visual electronic signature overlays, distinct from hardware PKI X.509 certificate digital signatures.",
+      "Create a drawn, typed, or uploaded signature and place or resize it anywhere on your PDF. Signed-in users can save reusable signatures.",
     categorySlug: "pdf-edit",
     icon: "FileSignature",
     inputFormats: ["pdf"],
@@ -480,9 +480,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "pdf-forms",
     name: "PDF Forms & Fill",
-    shortDescription: "Fill existing AcroForm fields or add interactive text, checkbox, dropdown, and date fields.",
+    shortDescription: "Fill existing PDF form fields or add new text, checkbox, and dropdown fields.",
     description:
-      "Inspect and fill PDF AcroForm fields or generate new interactive fields (text, checkbox, radio group, dropdown, date) with optional form flattening.",
+      "Fill interactive PDF form fields or add new text boxes, checkboxes, dropdowns, and date fields, with optional flattening.",
     categorySlug: "pdf-edit",
     icon: "ClipboardCheck",
     inputFormats: ["pdf"],
@@ -519,9 +519,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "pdf-to-image",
     name: "PDF to Image",
-    shortDescription: "Render PDF pages as crisp PNG, JPG, WebP, TIFF, or vector SVG files.",
+    shortDescription: "Convert PDF pages into crisp PNG, JPG, WebP, TIFF, or SVG images.",
     description:
-      "Rasterize or vector-export PDF pages using PyMuPDF + Sharp at configurable DPI. Multi-page PDFs automatically export as a clean ZIP bundle.",
+      "Export PDF pages as high-resolution PNG, JPG, WebP, TIFF, or vector SVG images. Multi-page PDFs download as a ZIP bundle.",
     categorySlug: "pdf-convert",
     icon: "FileImage",
     inputFormats: ["pdf"],
@@ -565,9 +565,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "image-to-pdf",
     name: "Image to PDF",
-    shortDescription: "Combine JPG, PNG, WebP, AVIF, TIFF, or BMP images into a multi-page PDF.",
+    shortDescription: "Combine JPG, PNG, WebP, TIFF, or BMP images into a multi-page PDF.",
     description:
-      "Normalize orientations and color profiles via Sharp and assemble one or multiple images into a crisp PDF document.",
+      "Turn one or more images into a clean, multi-page PDF with automatic orientation handling and customizable page sizes.",
     categorySlug: "pdf-convert",
     icon: "Images",
     inputFormats: ["jpg", "jpeg", "png", "webp", "avif", "tiff", "gif", "bmp", "svg"],
@@ -599,9 +599,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "pdf-to-word",
     name: "PDF to Word (DOCX)",
-    shortDescription: "Convert selectable PDFs into structured editable Microsoft Word (.docx) files.",
+    shortDescription: "Convert PDFs into editable Microsoft Word (.docx) documents.",
     description:
-      "Extract structured paragraphs, headings, and detected tables from PDF pages into an OpenXML `.docx` document. For scanned image-only PDFs, enable OCR.",
+      "Turn PDF paragraphs, headings, and tables into an editable Word (.docx) document, with automatic OCR for scanned pages.",
     categorySlug: "pdf-convert",
     icon: "FileText",
     inputFormats: ["pdf"],
@@ -627,9 +627,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "word-to-pdf",
     name: "Word & Docs to PDF",
-    shortDescription: "Convert DOCX, HTML, Markdown, RTF, ODT, or TXT files into clean paginated PDFs.",
+    shortDescription: "Convert DOCX, HTML, Markdown, RTF, ODT, or TXT files into clean PDFs.",
     description:
-      "Render Word documents and text formats to PDF using LibreOffice headless (when present in container) or Mammoth + PyMuPDF Story HTML/CSS layout engine.",
+      "Convert Word documents, Markdown, HTML, RTF, ODT, and plain text files into cleanly formatted, ready-to-share PDFs.",
     categorySlug: "pdf-convert",
     icon: "FileUp",
     inputFormats: ["docx", "odt", "rtf", "txt", "md", "html"],
@@ -659,9 +659,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "pdf-to-excel",
     name: "PDF to Excel / CSV",
-    shortDescription: "Extract tabular grids from PDF documents into XLSX spreadsheets or CSV.",
+    shortDescription: "Extract tables from PDF documents into Excel (.xlsx) or CSV files.",
     description:
-      "Detect ruling lines and aligned text columns via pdfplumber and export structured tables into multi-sheet `.xlsx` or `.csv` files.",
+      "Automatically detect tables and aligned columns in PDFs and export them into structured Excel spreadsheets or CSV files.",
     categorySlug: "pdf-convert",
     icon: "Sheet",
     inputFormats: ["pdf"],
@@ -691,9 +691,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "excel-to-pdf",
     name: "Excel & CSV to PDF",
-    shortDescription: "Convert XLSX, XLS, ODS, CSV, or TSV spreadsheets into formatted tabular PDFs.",
+    shortDescription: "Convert XLSX, XLS, ODS, CSV, or TSV spreadsheets into formatted PDFs.",
     description:
-      "Parse workbook sheets via SheetJS and lay out styled grid tables across paginated PDF pages via PyMuPDF Story.",
+      "Turn Excel workbooks and CSV spreadsheets into clean, paginated PDF tables in landscape or portrait layout.",
     categorySlug: "pdf-convert",
     icon: "Table",
     inputFormats: ["xlsx", "xls", "ods", "csv", "tsv"],
@@ -725,7 +725,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "PDF to PowerPoint (PPTX)",
     shortDescription: "Turn each PDF page into a widescreen PowerPoint presentation slide.",
     description:
-      "Render PDF pages cleanly onto widescreen 16:9 `.pptx` slides via PyMuPDF + PptxGenJS while attaching extracted text to slide speaker notes.",
+      "Convert PDF pages into widescreen 16:9 PowerPoint (.pptx) slides with extracted page text saved to speaker notes.",
     categorySlug: "pdf-convert",
     icon: "Presentation",
     inputFormats: ["pdf"],
@@ -744,9 +744,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "pdf-to-html",
     name: "PDF to HTML / TXT",
-    shortDescription: "Convert PDF documents into sanitized HTML markup or UTF-8 plain text.",
+    shortDescription: "Convert PDF documents into clean HTML markup or plain text.",
     description:
-      "Extract semantic HTML or plain text from PDF pages via PyMuPDF with strict HTML sanitization to prevent script injection.",
+      "Export PDF content as clean, safe HTML markup or UTF-8 plain text ready for publishing or editing.",
     categorySlug: "pdf-convert",
     icon: "Code2",
     inputFormats: ["pdf"],
@@ -828,9 +828,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "redact-pdf",
     name: "Permanent Redact PDF",
-    shortDescription: "Permanently scrub sensitive text or bounding regions from underlying PDF streams.",
+    shortDescription: "Permanently remove sensitive text and regions from a PDF document.",
     description:
-      "Applies real PyMuPDF content stream redactions (`apply_redactions`) that permanently purge underlying characters, vector paths, and overlapping image pixels — never a superficial black box.",
+      "Permanently scrub sensitive words, phrases, or drawn regions from a PDF so hidden text and images can never be recovered.",
     categorySlug: "pdf-security",
     icon: "EyeOff",
     inputFormats: ["pdf"],
@@ -870,9 +870,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "remove-pdf-metadata",
     name: "Remove PDF Metadata",
-    shortDescription: "Strip hidden author, creator, producer, title, keywords, and XMP metadata.",
+    shortDescription: "Strip hidden author, title, software, and document metadata from PDFs.",
     description:
-      "Sanitize privacy-sensitive PDF Info dictionary entries and embedded XMP XML metadata packets.",
+      "Remove hidden document properties such as author, creator, keywords, and embedded metadata before sharing a PDF.",
     categorySlug: "pdf-security",
     icon: "Eraser",
     inputFormats: ["pdf"],
@@ -891,9 +891,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "flatten-pdf",
     name: "Flatten PDF",
-    shortDescription: "Bake interactive form fields and annotations into static non-editable page content.",
+    shortDescription: "Lock form fields and annotations into static, non-editable PDF pages.",
     description:
-      "Flatten AcroForm fields, comments, and overlay annotations so values can no longer be altered in standard PDF viewers.",
+      "Flatten interactive form fields, comments, and annotations into static page content so values cannot be modified.",
     categorySlug: "pdf-security",
     icon: "Layers2",
     inputFormats: ["pdf"],
@@ -912,9 +912,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "verify-pdf-signature",
     name: "Validate Structure & Signatures",
-    shortDescription: "Inspect PDF structural integrity, encryption flags, and embedded digital signature fields.",
+    shortDescription: "Inspect PDF structure, encryption status, and digital signature details.",
     description:
-      "Validate PDF xref/trailer integrity and inspect `/Sig` PKCS#7 digital signature dictionaries, signer metadata, and ByteRange coverage.",
+      "Check PDF structural integrity, encryption settings, and embedded digital signature metadata in a detailed JSON report.",
     categorySlug: "pdf-security",
     icon: "BadgeCheck",
     inputFormats: ["pdf"],
@@ -935,9 +935,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "compress-pdf",
     name: "Compress PDF",
-    shortDescription: "Shrink PDF file size via object garbage collection, stream deflation, and image optimization.",
+    shortDescription: "Reduce PDF file size while keeping text and images sharp.",
     description:
-      "Deduplicate PDF objects (`garbage=4`), deflate uncompressed streams, strip unused resources, and optionally downsample embedded images.",
+      "Shrink PDF file size by removing redundant data, optimizing streams, and optionally downsampling embedded images.",
     categorySlug: "pdf-optimize",
     icon: "Minimize2",
     inputFormats: ["pdf"],
@@ -968,9 +968,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "repair-pdf",
     name: "Repair PDF",
-    shortDescription: "Attempt structural recovery and xref table reconstruction on damaged PDFs.",
+    shortDescription: "Recover and rebuild damaged or unreadable PDF documents.",
     description:
-      "Reconstruct broken cross-reference tables and rewrite sanitized object streams where the underlying PDF pages remain recoverable.",
+      "Attempt structural recovery on corrupted or damaged PDFs and rebuild a clean, readable file whenever pages are intact.",
     categorySlug: "pdf-optimize",
     icon: "Wrench",
     inputFormats: ["pdf"],
@@ -1021,9 +1021,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "analyze-pdf",
     name: "Inspect PDF Metadata & Dimensions",
-    shortDescription: "Count pages, detect exact page dimensions, fonts, PDF/A indicators, and metadata.",
+    shortDescription: "Inspect PDF page counts, dimensions, fonts, and document metadata.",
     description:
-      "Generate a full diagnostic JSON profile of page count, per-page width/height/rotation, embedded font inventory, metadata, and PDF/A XMP markers.",
+      "Generate a diagnostic JSON report with page count, per-page dimensions and rotation, embedded fonts, and document metadata.",
     categorySlug: "pdf-optimize",
     icon: "FileSearch",
     inputFormats: ["pdf"],
@@ -1063,9 +1063,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "extract-pdf-images",
     name: "Extract PDF Images",
-    shortDescription: "Extract every embedded raster image inside a PDF into a ZIP archive.",
+    shortDescription: "Extract every embedded image inside a PDF into a ZIP archive.",
     description:
-      "Recover original embedded images directly from PDF XObject streams without re-compressing page screenshots.",
+      "Pull original embedded images directly out of a PDF at full quality and download them together in a ZIP archive.",
     categorySlug: "pdf-optimize",
     icon: "ImageDown",
     inputFormats: ["pdf"],
@@ -1084,9 +1084,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "extract-pdf-tables",
     name: "Extract PDF Tables",
-    shortDescription: "Detect and extract data tables from PDFs into JSON, CSV, or XLSX.",
+    shortDescription: "Detect and extract data tables from PDFs into CSV, JSON, or Excel.",
     description:
-      "Use pdfplumber geometric line and text-alignment table detection to export structured tabular datasets.",
+      "Automatically detect structured tables inside PDF pages and export clean datasets to CSV, JSON, or Excel (.xlsx).",
     categorySlug: "pdf-optimize",
     icon: "TableProperties",
     inputFormats: ["pdf"],
@@ -1119,9 +1119,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "universal-converter",
     name: "Universal File Converter",
-    shortDescription: "Convert Office, Documents, Data (CSV/JSON/XML/YAML/TSV), Images, and Archives.",
+    shortDescription: "Convert documents, spreadsheets, data files, images, and archives.",
     description:
-      "Centralized format converter validating real binary file signatures and executing verified conversions across Office, Document, Data, Image, and Archive pairs.",
+      "All-in-one converter supporting Office documents, PDFs, CSV/JSON/XML/YAML data files, images, and compressed archives.",
     categorySlug: "convert",
     icon: "ArrowLeftRight",
     inputFormats: [
@@ -1234,9 +1234,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "resize-image",
     name: "Resize Image",
-    shortDescription: "Resize images by exact dimensions or scale percentage with batch support.",
+    shortDescription: "Resize single or batch images to exact pixel dimensions.",
     description:
-      "High-quality Lanczos3 image resizing powered by Sharp/libvips while preserving transparency and color profiles.",
+      "Resize one or multiple images to exact width and height with high-quality scaling while preserving transparency and colors.",
     categorySlug: "images",
     icon: "Maximize2",
     inputFormats: ["jpg", "jpeg", "png", "webp", "avif", "tiff", "gif", "svg"],
@@ -1270,9 +1270,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "crop-image",
     name: "Crop Image",
-    shortDescription: "Trim images to exact pixel coordinates or centered aspect ratios.",
+    shortDescription: "Crop images to exact pixel dimensions and coordinates.",
     description:
-      "Extract a clean rectangular region from an image using pixel coordinates (`left`, `top`, `width`, `height`).",
+      "Trim any image to a clean rectangular region using exact pixel coordinates and dimensions.",
     categorySlug: "images",
     icon: "Crop",
     inputFormats: ["jpg", "jpeg", "png", "webp", "avif", "tiff"],
@@ -1321,9 +1321,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "compress-image",
     name: "Compress Image",
-    shortDescription: "Reduce JPG, PNG, WebP, and AVIF file sizes while keeping crisp visual quality.",
+    shortDescription: "Reduce JPG, PNG, WebP, and AVIF file sizes while keeping quality sharp.",
     description:
-      "Optimize images using MozJPEG, palette-quantized PNG, WebP, and AVIF encoders with optional EXIF metadata removal and batch ZIP output.",
+      "Shrink image file sizes with smart compression, optional EXIF metadata removal, and automatic ZIP download for batches.",
     categorySlug: "images",
     icon: "Shrink",
     inputFormats: ["jpg", "jpeg", "png", "webp", "avif", "tiff"],
@@ -1347,7 +1347,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     name: "Convert Image Format",
     shortDescription: "Convert between PNG, JPG, WebP, AVIF, TIFF, GIF, BMP, and ICO.",
     description:
-      "Batch-convert image formats via Sharp while respecting alpha transparency, animated GIF frames where supported, and multi-size favicon `.ico` generation.",
+      "Batch-convert images across popular formats while preserving transparency, animated frames, and multi-size ICO favicons.",
     categorySlug: "images",
     icon: "Replace",
     inputFormats: ["jpg", "jpeg", "png", "webp", "avif", "tiff", "gif", "bmp", "svg", "ico"],
@@ -1384,9 +1384,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "edit-image",
     name: "Image Studio Editor",
-    shortDescription: "Adjust brightness, contrast, saturation, blur, sharpen, filters, text, borders & rounded corners.",
+    shortDescription: "Adjust brightness, contrast, filters, borders, and watermarks on images.",
     description:
-      "Full image adjustment pipeline: brightness, contrast, saturation, sharpen, blur, grayscale, sepia, text/watermark overlay, borders, rounded corners, and metadata stripping.",
+      "Fine-tune brightness, contrast, saturation, blur, sharpen, filters, rounded corners, borders, and text watermarks in one place.",
     categorySlug: "images",
     icon: "SlidersHorizontal",
     inputFormats: ["jpg", "jpeg", "png", "webp", "avif", "tiff"],
@@ -1420,9 +1420,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "remove-background",
     name: "AI Background Removal",
-    shortDescription: "Isolate subjects with real BiRefNet / RMBG / rembg segmentation and replace backgrounds.",
+    shortDescription: "Remove image backgrounds with AI and swap in custom backdrops.",
     description:
-      "Runs real neural foreground segmentation on a dedicated AI worker (`python-rembg` BiRefNet/RMBG or external inference provider) to produce transparent PNGs with optional solid color, blurred bokeh, or custom backdrop compositing. Never simulates AI results when the inference worker is unconfigured.",
+      "Automatically isolate foreground subjects with AI to create transparent PNGs or composite onto solid, blurred, or custom backdrops.",
     categorySlug: "ai",
     icon: "WandSparkles",
     inputFormats: ["jpg", "jpeg", "png", "webp"],
@@ -1460,9 +1460,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   {
     slug: "ocr-extract",
     name: "OCR & Searchable PDF",
-    shortDescription: "Extract text from scanned PDFs & images or generate a selectable searchable PDF.",
+    shortDescription: "Extract text from scanned PDFs and images or make PDFs searchable.",
     description:
-      "Perform optical character recognition across images and multi-page scanned PDFs using Tesseract (`tesseract.js` WASM or native `tesseract`/`ocrmypdf`), exporting TXT, DOCX, JSON document intelligence, or a true searchable PDF with embedded text overlay.",
+      "Recognize text in scanned PDFs and images to create searchable PDFs or export editable TXT, Word (.docx), and JSON summaries.",
     categorySlug: "ocr",
     icon: "ScanText",
     inputFormats: ["pdf", "png", "jpg", "jpeg", "webp", "tiff", "bmp"],

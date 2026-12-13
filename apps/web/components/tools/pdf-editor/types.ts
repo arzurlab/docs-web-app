@@ -1,6 +1,9 @@
 import {
+  PDF_EDITOR_FONT_CATEGORIES,
   PDF_EDITOR_FONT_OPTIONS,
+  PDF_EDITOR_FONT_OPTIONS_BY_VALUE,
   type PdfEditorActionType,
+  type PdfEditorFontCategory,
   type PdfEditorFontFamily,
   type PdfEditorMaskRect,
   type PdfEditorOverlayAction,
@@ -8,8 +11,11 @@ import {
 } from "@ekasaar/shared";
 
 export {
+  PDF_EDITOR_FONT_CATEGORIES,
   PDF_EDITOR_FONT_OPTIONS,
+  PDF_EDITOR_FONT_OPTIONS_BY_VALUE,
   type PdfEditorActionType,
+  type PdfEditorFontCategory,
   type PdfEditorFontFamily,
   type PdfEditorMaskRect,
   type PdfEditorOverlayAction,

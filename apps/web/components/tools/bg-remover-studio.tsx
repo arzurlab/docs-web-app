@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
   Droplets,
   Grid,
   ImagePlus,
@@ -163,40 +162,21 @@ export function BgRemoverStudio({
 
   return (
     <div className="flex flex-1 min-h-0 flex-col bg-background">
-      {/* Honest Real-Time AI Worker Availability Status */}
-      {aiHealth && (
-        <div
-          className={cn(
-            "flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-6 text-xs backdrop-blur-sm transition-colors",
-            aiHealth.available
-              ? "border-emerald-500/25 bg-emerald-500/[0.06] dark:bg-emerald-500/10"
-              : "border-amber-500/25 bg-amber-500/[0.06] dark:bg-amber-500/10",
-          )}
-        >
+      {/* Only show top AI worker banner when offline / error */}
+      {aiHealth && !aiHealth.available && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-amber-500/25 bg-amber-500/[0.06] dark:bg-amber-500/10 px-4 py-2.5 sm:px-6 text-xs backdrop-blur-sm transition-colors">
           <div className="flex items-start gap-2.5">
-            {aiHealth.available ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-            ) : (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            )}
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <div>
               <p className="font-semibold text-foreground">
-                AI Segmentation Worker:{" "}
-                {aiHealth.available
-                  ? `Online (${aiHealth.engine})`
-                  : `Inference Engine Not Ready (${aiHealth.engine})`}
+                AI Segmentation Worker: Inference Engine Not Ready ({aiHealth.engine})
               </p>
               <p className="mt-0.5 text-muted-foreground">{aiHealth.details}</p>
             </div>
           </div>
-          <Badge variant={aiHealth.available ? "success" : "warning"} className="shrink-0 gap-1.5">
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                aiHealth.available ? "bg-emerald-500 animate-pulse" : "bg-amber-500",
-              )}
-            />
-            {aiHealth.available ? "Neural Model Ready" : "Setup Required"}
+          <Badge variant="warning" className="shrink-0 gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            Setup Required
           </Badge>
         </div>
       )}
@@ -217,18 +197,30 @@ export function BgRemoverStudio({
         {/* Right: Studio Controls Inspector */}
         <aside className="flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-border bg-card/90 backdrop-blur-sm overflow-y-auto">
           <div className="p-5 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Sparkles className="h-4 w-4" />
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                    Backdrop &amp; Edge Settings
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Choose output background &amp; cutout feathering
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                  Backdrop &amp; Edge Settings
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  Choose output background &amp; cutout feathering
-                </p>
-              </div>
+              {aiHealth?.available && (
+                <Badge
+                  variant="success"
+                  className="shrink-0 gap-1.5 px-2 py-0.5 text-[10px] font-medium"
+                  title={`Online (${aiHealth.engine}): ${aiHealth.details}`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  AI Ready
+                </Badge>
+              )}
             </div>
 
             <div className="space-y-2">

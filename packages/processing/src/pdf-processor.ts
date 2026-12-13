@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import fontkit from "@pdf-lib/fontkit";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import {
@@ -11,10 +12,11 @@ import {
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
-import type {
-  PdfEditorFontFamily,
-  PdfEditorOverlayAction,
-  PdfEditorTextAlign,
+import {
+  PDF_EDITOR_FONT_OPTIONS_BY_VALUE,
+  type PdfEditorFontFamily,
+  type PdfEditorOverlayAction,
+  type PdfEditorTextAlign,
 } from "@ekasaar/shared";
 import { canonicalMimeForExtension, sanitizeFilename } from "@ekasaar/validation";
 import {
@@ -92,49 +94,128 @@ export function parsePageRanges(expr: string, totalPages: number): number[] {
 export type { PdfEditorOverlayAction };
 
 type FontVariantKey = `${PdfEditorFontFamily}:${0 | 1}:${0 | 1}`;
+type FallbackFontGroup = "helvetica" | "times" | "courier";
+type FallbackFontKey = `${FallbackFontGroup}:${0 | 1}:${0 | 1}`;
 
-const STANDARD_FONT_MAP: Record<FontVariantKey, StandardFonts> = {
+const FALLBACK_STANDARD_FONT_MAP: Record<FallbackFontKey, StandardFonts> = {
   "helvetica:0:0": StandardFonts.Helvetica,
   "helvetica:1:0": StandardFonts.HelveticaBold,
   "helvetica:0:1": StandardFonts.HelveticaOblique,
   "helvetica:1:1": StandardFonts.HelveticaBoldOblique,
-  "inter:0:0": StandardFonts.Helvetica,
-  "inter:1:0": StandardFonts.HelveticaBold,
-  "inter:0:1": StandardFonts.HelveticaOblique,
-  "inter:1:1": StandardFonts.HelveticaBoldOblique,
-  "roboto:0:0": StandardFonts.Helvetica,
-  "roboto:1:0": StandardFonts.HelveticaBold,
-  "roboto:0:1": StandardFonts.HelveticaOblique,
-  "roboto:1:1": StandardFonts.HelveticaBoldOblique,
   "times:0:0": StandardFonts.TimesRoman,
   "times:1:0": StandardFonts.TimesRomanBold,
   "times:0:1": StandardFonts.TimesRomanItalic,
   "times:1:1": StandardFonts.TimesRomanBoldItalic,
-  "georgia:0:0": StandardFonts.TimesRoman,
-  "georgia:1:0": StandardFonts.TimesRomanBold,
-  "georgia:0:1": StandardFonts.TimesRomanItalic,
-  "georgia:1:1": StandardFonts.TimesRomanBoldItalic,
   "courier:0:0": StandardFonts.Courier,
   "courier:1:0": StandardFonts.CourierBold,
   "courier:0:1": StandardFonts.CourierOblique,
   "courier:1:1": StandardFonts.CourierBoldOblique,
 };
 
-function normalizeEditorFontFamily(family?: string): PdfEditorFontFamily {
-  switch (family) {
-    case "inter":
-    case "roboto":
-    case "times":
-    case "georgia":
-    case "courier":
-      return family;
-    default:
-      return "helvetica";
+const googleFontTtfCache = new Map<FontVariantKey, Uint8Array | null>();
+
+interface ParsedFontFace {
+  weight: number;
+  italic: boolean;
+  url: string;
+}
+
+function parseGoogleFontCssFaces(cssText: string): ParsedFontFace[] {
+  const faces: ParsedFontFace[] = [];
+  const blockRegex = /@font-face\s*\{([^}]+)\}/gi;
+  let match: RegExpExecArray | null;
+  while ((match = blockRegex.exec(cssText)) !== null) {
+    const block = match[1] ?? "";
+    const urlMatch = /url\(\s*['"]?(https:\/\/fonts\.gstatic\.com\/[^'")\s]+)['"]?\s*\)/i.exec(block);
+    if (!urlMatch?.[1]) continue;
+    const styleMatch = /font-style\s*:\s*([a-z]+)/i.exec(block);
+    const weightMatch = /font-weight\s*:\s*(\d{3})/i.exec(block);
+    faces.push({
+      weight: weightMatch?.[1] ? Number.parseInt(weightMatch[1], 10) : 400,
+      italic: (styleMatch?.[1] ?? "").toLowerCase() === "italic",
+      url: urlMatch[1],
+    });
   }
+  return faces;
+}
+
+async function fetchGoogleFontTtfBytes(
+  family: PdfEditorFontFamily,
+  bold: boolean,
+  italic: boolean,
+): Promise<Uint8Array | null> {
+  const option = PDF_EDITOR_FONT_OPTIONS_BY_VALUE[family];
+  if (!option?.googleFontSpec) return null;
+
+  // Keep automated unit/integration tests deterministic and offline-safe unless opted in.
+  if (process.env.VITEST === "true" && process.env.EKASAAR_FETCH_GOOGLE_FONTS_IN_TEST !== "true") {
+    return null;
+  }
+
+  const key: FontVariantKey = `${family}:${bold ? 1 : 0}:${italic ? 1 : 0}`;
+  if (googleFontTtfCache.has(key)) {
+    return googleFontTtfCache.get(key) ?? null;
+  }
+
+  try {
+    const cssRes = await fetch(
+      `https://fonts.googleapis.com/css2?family=${option.googleFontSpec}`,
+      {
+        // Legacy UA instructs Google Fonts CSS2 to return TrueType (.ttf) URLs compatible with pdf-lib/fontkit.
+        headers: { "User-Agent": "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)" },
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!cssRes.ok) {
+      googleFontTtfCache.set(key, null);
+      return null;
+    }
+
+    const cssText = await cssRes.text();
+    const faces = parseGoogleFontCssFaces(cssText);
+    if (faces.length === 0) {
+      googleFontTtfCache.set(key, null);
+      return null;
+    }
+
+    const targetWeight = bold ? 700 : 400;
+    const chosen =
+      faces.find((f) => f.weight === targetWeight && f.italic === italic) ??
+      faces.find((f) => f.weight === targetWeight && !f.italic) ??
+      faces.find((f) => f.italic === italic) ??
+      faces.find((f) => f.weight === 400 && !f.italic) ??
+      faces[0]!;
+
+    const fontRes = await fetch(chosen.url, { signal: AbortSignal.timeout(4000) });
+    if (!fontRes.ok) {
+      googleFontTtfCache.set(key, null);
+      return null;
+    }
+
+    const bytes = new Uint8Array(await fontRes.arrayBuffer());
+    if (bytes.byteLength < 64) {
+      googleFontTtfCache.set(key, null);
+      return null;
+    }
+
+    googleFontTtfCache.set(key, bytes);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeEditorFontFamily(family?: string): PdfEditorFontFamily {
+  if (family && Object.prototype.hasOwnProperty.call(PDF_EDITOR_FONT_OPTIONS_BY_VALUE, family)) {
+    return family as PdfEditorFontFamily;
+  }
+  return "helvetica";
 }
 
 function createLazyFontResolver(pdfDoc: PDFDocument) {
   const cache = new Map<FontVariantKey, PDFFont>();
+  let fontkitRegistered = false;
+
   return async (
     family: PdfEditorFontFamily = "helvetica",
     bold = false,
@@ -144,7 +225,25 @@ function createLazyFontResolver(pdfDoc: PDFDocument) {
     const key: FontVariantKey = `${safeFamily}:${bold ? 1 : 0}:${italic ? 1 : 0}`;
     const cached = cache.get(key);
     if (cached) return cached;
-    const embedded = await pdfDoc.embedFont(STANDARD_FONT_MAP[key]);
+
+    const ttfBytes = await fetchGoogleFontTtfBytes(safeFamily, bold, italic);
+    if (ttfBytes) {
+      try {
+        if (!fontkitRegistered) {
+          pdfDoc.registerFontkit(fontkit);
+          fontkitRegistered = true;
+        }
+        const embeddedCustom = await pdfDoc.embedFont(ttfBytes, { subset: true });
+        cache.set(key, embeddedCustom);
+        return embeddedCustom;
+      } catch {
+        // Fall through to StandardFonts fallback below
+      }
+    }
+
+    const fallbackGroup = PDF_EDITOR_FONT_OPTIONS_BY_VALUE[safeFamily].pdfFallback;
+    const fallbackKey: FallbackFontKey = `${fallbackGroup}:${bold ? 1 : 0}:${italic ? 1 : 0}`;
+    const embedded = await pdfDoc.embedFont(FALLBACK_STANDARD_FONT_MAP[fallbackKey]);
     cache.set(key, embedded);
     return embedded;
   };

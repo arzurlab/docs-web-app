@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -8,6 +8,7 @@ import {
   Ban,
   Bold,
   CaseUpper,
+  ChevronDown,
   Copy,
   ImagePlus,
   Italic,
@@ -16,6 +17,7 @@ import {
   PenTool,
   Plus,
   RotateCcw,
+  Stamp,
   Strikethrough,
   Trash2,
   Underline,
@@ -23,10 +25,12 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ensureEditorFontLoaded } from "./font-loader";
 import {
   BG_COLOR_SWATCHES,
   COLOR_SWATCHES,
   DEFAULT_BRAND_KIT,
+  PDF_EDITOR_FONT_CATEGORIES,
   PDF_EDITOR_FONT_OPTIONS,
   STAMP_PRESETS,
   STAMP_PRESET_COLORS,
@@ -42,6 +46,8 @@ import {
 } from "./types";
 
 const BRAND_KIT_STORAGE_KEY = "ekasaar-pdf-brand-kit";
+
+type OpenPopover = "color" | "fill" | "quick-stamp" | "brand-kit" | null;
 
 function loadSavedBrandKit(): BrandKitConfig {
   if (typeof window === "undefined") return DEFAULT_BRAND_KIT;
@@ -92,10 +98,39 @@ export function PropertiesBar({
   onRestoreOriginalGraphic,
   onQuickPlaceStamp,
 }: PropertiesBarProps) {
-  const [brandKitOpen, setBrandKitOpen] = useState(false);
+  const [openPopover, setOpenPopover] = useState<OpenPopover>(null);
   const [brandKit, setBrandKit] = useState<BrandKitConfig>(loadSavedBrandKit);
   const [customFonts, setCustomFonts] = useState<CustomLoadedFont[]>([]);
   const fontInputRef = useRef<HTMLInputElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+
+  // Close any open popover on click-outside or Escape
+  useEffect(() => {
+    if (!openPopover) return;
+
+    function handleMouseDown(e: MouseEvent) {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setOpenPopover(null);
+      }
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpenPopover(null);
+      }
+    }
+
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openPopover]);
+
+  function togglePopover(name: Exclude<OpenPopover, null>) {
+    setOpenPopover((prev) => (prev === name ? null : name));
+  }
 
   function updateBrandKit(patch: Partial<BrandKitConfig>) {
     setBrandKit((prev) => {
@@ -113,7 +148,11 @@ export function PropertiesBar({
     const file = files?.[0];
     if (!file) return;
     try {
-      const baseName = file.name.replace(/\.(ttf|otf|woff2?)$/i, "").replace(/[^a-zA-Z0-9_-]+/g, " ").trim() || "CustomFont";
+      const baseName =
+        file.name
+          .replace(/\.(ttf|otf|woff2?)$/i, "")
+          .replace(/[^a-zA-Z0-9_-]+/g, " ")
+          .trim() || "CustomFont";
       const cssName = `EkasaarCustom_${Date.now().toString(36)}`;
       const buffer = await file.arrayBuffer();
       const face = new FontFace(cssName, buffer);
@@ -134,7 +173,12 @@ export function PropertiesBar({
       if (fontInputRef.current) fontInputRef.current.value = "";
     }
   }
-  const effectiveType = selectedItem ? selectedItem.type : selectedGraphic ? "select" : activeMode;
+
+  const effectiveType = selectedItem
+    ? selectedItem.type
+    : selectedGraphic
+      ? "select"
+      : activeMode;
 
   const showTextControls =
     effectiveType === "text" ||
@@ -185,13 +229,19 @@ export function PropertiesBar({
   // Resolve current values from selectedItem or styleDefaults
   const fontFamily: PdfEditorFontFamily =
     selectedItem?.fontFamily ?? styleDefaults.fontFamily;
+
+  useEffect(() => {
+    ensureEditorFontLoaded(fontFamily);
+  }, [fontFamily]);
   const fontSize: number = Math.round(selectedItem?.fontSize ?? styleDefaults.fontSize);
   const bold: boolean = selectedItem?.bold ?? styleDefaults.bold;
   const italic: boolean = selectedItem?.italic ?? styleDefaults.italic;
   const underline: boolean = selectedItem?.underline ?? styleDefaults.underline;
-  const strikethrough: boolean = selectedItem?.strikethrough ?? styleDefaults.strikethrough;
+  const strikethrough: boolean =
+    selectedItem?.strikethrough ?? styleDefaults.strikethrough;
   const uppercase: boolean = selectedItem?.uppercase ?? styleDefaults.uppercase;
-  const letterSpacing: number = selectedItem?.letterSpacing ?? styleDefaults.letterSpacing;
+  const letterSpacing: number =
+    selectedItem?.letterSpacing ?? styleDefaults.letterSpacing;
   const align: PdfEditorTextAlign = selectedItem?.align ?? styleDefaults.align;
 
   const isShapeColor =
@@ -201,9 +251,9 @@ export function PropertiesBar({
     effectiveType === "arrow";
 
   const primaryColor = selectedItem
-    ? (isShapeColor
-        ? selectedItem.strokeColor ?? selectedItem.color ?? styleDefaults.strokeColor
-        : selectedItem.color ?? styleDefaults.color)
+    ? isShapeColor
+      ? (selectedItem.strokeColor ?? selectedItem.color ?? styleDefaults.strokeColor)
+      : (selectedItem.color ?? styleDefaults.color)
     : effectiveType === "highlight"
       ? "#fde047"
       : isShapeColor
@@ -211,7 +261,7 @@ export function PropertiesBar({
         : styleDefaults.color;
 
   const fillColor = selectedItem
-    ? selectedItem.fillColor ?? ""
+    ? (selectedItem.fillColor ?? "")
     : effectiveType === "whiteout"
       ? styleDefaults.whiteoutColor
       : effectiveType === "text-edit" || effectiveType === "edit-text"
@@ -250,7 +300,9 @@ export function PropertiesBar({
   const isSelectedGraphicOverlay =
     selectedItem?.type === "signature" || selectedItem?.type === "image";
 
-  const showMaskColorControls = Boolean(isSelectedGraphicOverlay && selectedItem?.maskRect);
+  const showMaskColorControls = Boolean(
+    isSelectedGraphicOverlay && selectedItem?.maskRect,
+  );
   const maskFillColor = selectedItem?.maskRect?.fillColor ?? "#ffffff";
 
   function setMaskFillColor(hex: string) {
@@ -263,20 +315,38 @@ export function PropertiesBar({
     });
   }
 
+  const fillShortLabel =
+    effectiveType === "whiteout"
+      ? "Redact"
+      : effectiveType === "text-edit" || effectiveType === "text"
+        ? "Bg"
+        : "Fill";
+
+  const fillFullLabel =
+    effectiveType === "whiteout"
+      ? "Redact Fill"
+      : effectiveType === "text-edit" || effectiveType === "text"
+        ? "Background Mask"
+        : "Fill Color";
+
   return (
-    <div className="flex min-h-[46px] flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-background/95 dark:bg-card/75 px-3 py-1.5 text-xs backdrop-blur-md shadow-2xs">
-      <div className="flex flex-wrap items-center gap-2">
+    <div
+      ref={barRef}
+      className="relative z-30 flex min-h-[42px] shrink-0 flex-nowrap items-center justify-between gap-2 overflow-visible border-b border-border/80 bg-background/95 dark:bg-card/75 px-3 py-1.5 text-xs backdrop-blur-md shadow-2xs"
+    >
+      {/* Left: Contextual Properties */}
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5">
         {/* Existing PDF Image / Signature Selected */}
         {!selectedItem && selectedGraphic && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-              {selectedGraphic.kind === "vector" ? "Existing Signature / Graphic" : "Existing Image / Signature"}
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+              {selectedGraphic.kind === "vector" ? "Existing Graphic" : "Existing Image"}
             </span>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 rounded-lg px-2.5 text-xs gap-1"
+              className="h-7 shrink-0 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
               onClick={() => onReplaceGraphicWithSignature(selectedGraphic)}
             >
               <PenTool className="h-3 w-3" />
@@ -286,7 +356,7 @@ export function PropertiesBar({
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 rounded-lg px-2.5 text-xs gap-1"
+              className="h-7 shrink-0 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
               onClick={() => onReplaceGraphicWithImage(selectedGraphic)}
             >
               <ImagePlus className="h-3 w-3" />
@@ -296,7 +366,7 @@ export function PropertiesBar({
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 rounded-lg px-2.5 text-xs gap-1"
+              className="h-7 shrink-0 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
               onClick={() => onLiftGraphic(selectedGraphic)}
             >
               <Move className="h-3 w-3" />
@@ -306,7 +376,7 @@ export function PropertiesBar({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 rounded-lg px-2.5 text-xs gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="h-7 shrink-0 rounded-lg px-2 text-xs gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive whitespace-nowrap"
               onClick={() => onDeleteGraphic(selectedGraphic)}
             >
               <Trash2 className="h-3 w-3" />
@@ -315,52 +385,93 @@ export function PropertiesBar({
           </div>
         )}
 
-        {/* Helpful hint when in Select or Edit Text with nothing selected */}
+        {/* Helpful hint when in Select mode with nothing selected */}
         {!selectedItem && !selectedGraphic && activeMode === "select" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-secondary/60 px-2.5 py-1 text-muted-foreground">
-              <strong className="text-foreground">Select mode:</strong> Click objects to edit,{" "}
-              <strong className="text-foreground">double-click PDF text</strong> to edit in-place, or{" "}
-              <kbd className="rounded border border-border bg-card px-1 text-[10px]">Arrows</kbd>{" "}
-              / <kbd className="rounded border border-border bg-card px-1 text-[10px]">Ctrl+C/V</kbd>.
+          <div className="flex min-w-0 flex-nowrap items-center gap-2">
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-lg bg-secondary/60 px-2.5 py-1 text-muted-foreground">
+              <strong className="shrink-0 text-foreground">Select:</strong>
+              <span className="truncate">
+                Click to edit, double-click PDF text, or use{" "}
+                <kbd className="rounded border border-border bg-card px-1 text-[10px]">
+                  Arrows
+                </kbd>{" "}
+                /{" "}
+                <kbd className="rounded border border-border bg-card px-1 text-[10px]">
+                  Ctrl+C/V
+                </kbd>
+              </span>
             </span>
+
             {onQuickPlaceStamp && (
-              <div className="flex flex-wrap items-center gap-1 border-l border-border/80 pl-2">
-                <span className="text-[11px] font-medium text-muted-foreground">Quick Stamp:</span>
-                {(["APPROVED", "CONFIDENTIAL", "DRAFT", "PAID", "COPY"] as const).map((preset) => {
-                  const color = STAMP_PRESET_COLORS[preset];
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => onQuickPlaceStamp(preset, color)}
-                      title={`Drop ${preset} stamp onto page`}
-                      style={{ color, borderColor: `${color}55` }}
-                      className="rounded-md border bg-card px-1.5 py-0.5 text-[10px] font-bold tracking-wider transition hover:scale-105 cursor-pointer"
-                    >
-                      {preset}
-                    </button>
-                  );
-                })}
+              <div className="relative shrink-0">
+                <Button
+                  type="button"
+                  variant={openPopover === "quick-stamp" ? "secondary" : "outline"}
+                  size="sm"
+                  className="h-7 rounded-lg px-2 text-xs gap-1.5 whitespace-nowrap"
+                  onClick={() => togglePopover("quick-stamp")}
+                  title="Drop a quick stamp onto this page"
+                >
+                  <Stamp className="h-3.5 w-3.5 text-primary" />
+                  <span>Quick Stamp</span>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                </Button>
+                {openPopover === "quick-stamp" && (
+                  <div className="absolute left-0 top-9 z-50 w-56 rounded-xl border border-border bg-card p-2.5 shadow-xl space-y-2">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-semibold text-foreground">
+                        Quick Stamp
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        Click to place
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        ["APPROVED", "CONFIDENTIAL", "DRAFT", "PAID", "COPY"] as const
+                      ).map((preset) => {
+                        const color = STAMP_PRESET_COLORS[preset];
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => {
+                              onQuickPlaceStamp(preset, color);
+                              setOpenPopover(null);
+                            }}
+                            title={`Drop ${preset} stamp onto page`}
+                            style={{ color, borderColor: `${color}55` }}
+                            className="rounded-md border bg-background px-2 py-1 text-[10px] font-bold tracking-wider transition hover:scale-105 cursor-pointer"
+                          >
+                            {preset}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
+
         {!selectedItem && !selectedGraphic && activeMode === "edit-text" && (
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-secondary/60 px-2.5 py-1 text-muted-foreground">
-            <strong className="text-foreground">Edit PDF Text:</strong> Click any highlighted text
-            block to edit in-place, or click an existing image/signature to replace or move it.
+          <span className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-lg bg-secondary/60 px-2.5 py-1 text-muted-foreground">
+            <strong className="shrink-0 text-foreground">Edit PDF Text:</strong>
+            <span className="truncate">
+              Click any text block to edit in-place, or click an image/signature to replace it.
+            </span>
           </span>
         )}
 
         {/* Quick Replace Controls for Placed Image / Signature Overlays */}
         {isSelectedGraphicOverlay && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 rounded-lg px-2.5 text-xs gap-1"
+              className="h-7 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
               onClick={onReplaceSelectedWithSignature}
             >
               <PenTool className="h-3 w-3" />
@@ -370,7 +481,7 @@ export function PropertiesBar({
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 rounded-lg px-2.5 text-xs gap-1"
+              className="h-7 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
               onClick={onReplaceSelectedWithImage}
             >
               <ImagePlus className="h-3 w-3" />
@@ -381,8 +492,8 @@ export function PropertiesBar({
 
         {/* Mask Background Color for Replaced / Lifted Graphics */}
         {showMaskColorControls && (
-          <div className="flex items-center gap-1.5 border-l border-border/70 pl-2.5">
-            <span className="text-muted-foreground">Mask Color:</span>
+          <div className="flex shrink-0 items-center gap-1.5 border-l border-border/70 pl-2">
+            <span className="text-muted-foreground whitespace-nowrap">Mask:</span>
             <button
               type="button"
               title="White (#ffffff)"
@@ -417,8 +528,10 @@ export function PropertiesBar({
 
         {/* Stamp Presets */}
         {showStampPresets && (
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="font-medium text-muted-foreground mr-1">Stamp:</span>
+          <div className="flex shrink-0 flex-nowrap items-center gap-1">
+            <span className="font-medium text-muted-foreground mr-0.5 whitespace-nowrap">
+              Stamp:
+            </span>
             {STAMP_PRESETS.map((preset) => {
               const currentStamp = selectedItem?.text ?? styleDefaults.stampLabel;
               const presetColor = STAMP_PRESET_COLORS[preset];
@@ -439,7 +552,7 @@ export function PropertiesBar({
                       : { color: presetColor, borderColor: `${presetColor}55` }
                   }
                   className={cn(
-                    "rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition-all cursor-pointer",
+                    "rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap",
                     currentStamp === preset
                       ? "text-white shadow-2xs"
                       : "bg-card hover:bg-secondary",
@@ -454,12 +567,15 @@ export function PropertiesBar({
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="ml-1 h-7 rounded-lg px-2.5 text-xs font-medium"
+                className="ml-1 h-7 rounded-lg px-2 text-xs font-medium whitespace-nowrap"
                 onClick={() =>
                   onQuickPlaceStamp(
                     styleDefaults.stampLabel || "APPROVED",
                     styleDefaults.color === "#111827"
-                      ? STAMP_PRESET_COLORS[(styleDefaults.stampLabel as (typeof STAMP_PRESETS)[number]) || "APPROVED"] ?? "#dc2626"
+                      ? (STAMP_PRESET_COLORS[
+                          (styleDefaults.stampLabel as (typeof STAMP_PRESETS)[number]) ||
+                            "APPROVED"
+                        ] ?? "#dc2626")
                       : styleDefaults.color,
                   )
                 }
@@ -473,7 +589,7 @@ export function PropertiesBar({
         {/* Text Formatting Controls */}
         {showTextControls && (
           <>
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <select
                 value={
                   (selectedItem?.customFontCss ?? styleDefaults.customFontCss)
@@ -484,27 +600,44 @@ export function PropertiesBar({
                   const raw = e.target.value;
                   if (raw.startsWith("custom:")) {
                     const css = raw.slice("custom:".length);
-                    if (selectedItem) onUpdateSelected({ fontFamily: "helvetica", customFontCss: css });
-                    else onUpdateDefaults({ fontFamily: "helvetica", customFontCss: css });
+                    if (selectedItem) {
+                      onUpdateSelected({ fontFamily: "helvetica", customFontCss: css });
+                    } else {
+                      onUpdateDefaults({ fontFamily: "helvetica", customFontCss: css });
+                    }
                     return;
                   }
                   const val = raw as PdfEditorFontFamily;
-                  if (selectedItem) onUpdateSelected({ fontFamily: val, customFontCss: undefined });
-                  else onUpdateDefaults({ fontFamily: val, customFontCss: undefined });
+                  ensureEditorFontLoaded(val);
+                  if (selectedItem) {
+                    onUpdateSelected({ fontFamily: val, customFontCss: undefined });
+                  } else {
+                    onUpdateDefaults({ fontFamily: val, customFontCss: undefined });
+                  }
                 }}
                 title="Font family"
-                className="h-7 rounded-lg border border-border/80 bg-card px-2 text-xs text-foreground shadow-2xs transition-colors hover:border-border focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-7 max-w-[148px] rounded-lg border border-border/80 bg-card px-1.5 text-xs text-foreground shadow-2xs transition-colors hover:border-border focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                {PDF_EDITOR_FONT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
+                {PDF_EDITOR_FONT_CATEGORIES.map((category) => (
+                  <optgroup key={category.id} label={category.label}>
+                    {PDF_EDITOR_FONT_OPTIONS.filter((opt) => opt.category === category.id).map(
+                      (opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ),
+                    )}
+                  </optgroup>
                 ))}
-                {customFonts.map((cf) => (
-                  <option key={cf.id} value={`custom:${cf.cssFamily}`}>
-                    {cf.name} (Custom)
-                  </option>
-                ))}
+                {customFonts.length > 0 && (
+                  <optgroup label="Custom Uploaded">
+                    {customFonts.map((cf) => (
+                      <option key={cf.id} value={`custom:${cf.cssFamily}`}>
+                        {cf.name} (Custom)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               <input
                 ref={fontInputRef}
@@ -516,13 +649,13 @@ export function PropertiesBar({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="h-7 rounded-lg px-2 text-[11px] gap-1"
+                size="icon"
+                className="h-7 w-7 shrink-0 rounded-lg"
                 title="Load custom .ttf / .otf font for canvas preview"
+                aria-label="Load custom font"
                 onClick={() => fontInputRef.current?.click()}
               >
-                <Plus className="h-3 w-3" />
-                Font
+                <Plus className="h-3.5 w-3.5" />
               </Button>
             </div>
 
@@ -535,10 +668,10 @@ export function PropertiesBar({
                 else onUpdateDefaults(preset.patch);
               }}
               title="Apply text style preset"
-              className="h-7 rounded-lg border border-border/80 bg-card px-2 text-xs text-muted-foreground shadow-2xs transition-colors hover:border-border focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-7 max-w-[96px] shrink-0 rounded-lg border border-border/80 bg-card px-1.5 text-xs text-muted-foreground shadow-2xs transition-colors hover:border-border focus:outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="" disabled>
-                Style Preset…
+                Preset…
               </option>
               {TEXT_STYLE_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -547,10 +680,10 @@ export function PropertiesBar({
               ))}
             </select>
 
-            <div className="flex items-center overflow-hidden rounded-lg border border-border/80 bg-card shadow-2xs">
+            <div className="flex shrink-0 items-center overflow-hidden rounded-lg border border-border/80 bg-card shadow-2xs">
               <button
                 type="button"
-                className="px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+                className="px-1.5 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
                 title="Decrease font size"
                 onClick={() => {
                   const next = Math.max(6, fontSize - 1);
@@ -570,12 +703,12 @@ export function PropertiesBar({
                   if (selectedItem) onUpdateSelected({ fontSize: next });
                   else onUpdateDefaults({ fontSize: next });
                 }}
-                className="w-10 bg-transparent text-center text-xs font-medium tabular-nums focus:outline-none"
+                className="w-9 bg-transparent text-center text-xs font-medium tabular-nums focus:outline-none"
                 title="Font size (pt)"
               />
               <button
                 type="button"
-                className="px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+                className="px-1.5 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
                 title="Increase font size"
                 onClick={() => {
                   const next = Math.min(72, fontSize + 1);
@@ -587,7 +720,7 @@ export function PropertiesBar({
               </button>
             </div>
 
-            <div className="flex items-center gap-0.5 rounded-lg border border-border/60 bg-secondary/50 p-0.5">
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-secondary/50 p-0.5">
               <Button
                 type="button"
                 variant={bold ? "default" : "ghost"}
@@ -663,15 +796,15 @@ export function PropertiesBar({
                 else onUpdateDefaults({ letterSpacing: val });
               }}
               title="Letter spacing (tracking)"
-              className="h-7 rounded-lg border border-border/80 bg-card px-2 text-xs text-foreground shadow-2xs transition-colors hover:border-border focus:outline-none focus:ring-1 focus:ring-ring"
+              className="hidden xl:block h-7 shrink-0 rounded-lg border border-border/80 bg-card px-1.5 text-xs text-foreground shadow-2xs transition-colors hover:border-border focus:outline-none focus:ring-1 focus:ring-ring"
             >
-              <option value="0">Track: 0</option>
-              <option value="0.5">Track: +0.5</option>
-              <option value="1">Track: +1</option>
-              <option value="2">Track: +2</option>
+              <option value="0">Track 0</option>
+              <option value="0.5">+0.5</option>
+              <option value="1">+1</option>
+              <option value="2">+2</option>
             </select>
 
-            <div className="flex items-center gap-0.5 rounded-lg border border-border/60 bg-secondary/50 p-0.5">
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-secondary/50 p-0.5">
               {(
                 [
                   { id: "left", icon: AlignLeft, label: "Align left" },
@@ -701,97 +834,179 @@ export function PropertiesBar({
           </>
         )}
 
-        {/* Primary Text / Stroke Color */}
+        {/* Primary Text / Stroke Color Popover */}
         {showPrimaryColor && (
-          <div className="flex items-center gap-1.5 border-l border-border/70 pl-2.5">
-            <span className="text-muted-foreground">
-              {isShapeColor ? "Stroke:" : "Color:"}
-            </span>
-            <div className="flex items-center gap-1">
-              {COLOR_SWATCHES.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  title={hex}
-                  onClick={() => setPrimaryColor(hex)}
-                  className={cn(
-                    "h-4 w-4 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                    primaryColor.toLowerCase() === hex
-                      ? "border-primary ring-2 ring-primary ring-offset-1 ring-offset-background scale-110"
-                      : hex === "#ffffff"
-                        ? "border-slate-300"
-                        : "border-border",
-                  )}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-              <input
-                type="color"
-                value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-                title="Custom color"
-                className="h-5 w-5 cursor-pointer rounded-md border border-border bg-transparent p-0"
+          <div className="relative shrink-0 border-l border-border/70 pl-2">
+            <button
+              type="button"
+              onClick={() => togglePopover("color")}
+              title={isShapeColor ? "Stroke color" : "Text / ink color"}
+              className={cn(
+                "flex h-7 items-center gap-1.5 rounded-lg border px-2 text-xs transition-colors cursor-pointer",
+                openPopover === "color"
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-border/80 bg-card text-foreground hover:bg-secondary/70",
+              )}
+            >
+              <span
+                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15 dark:border-white/25 shadow-2xs"
+                style={{ backgroundColor: primaryColor }}
               />
-            </div>
+              <span className="hidden sm:inline text-muted-foreground">
+                {isShapeColor ? "Stroke" : "Color"}
+              </span>
+              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+            </button>
+
+            {openPopover === "color" && (
+              <div className="absolute left-0 top-9 z-50 w-56 rounded-xl border border-border bg-card p-3 shadow-xl space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {isShapeColor ? "Stroke Color" : "Color"}
+                  </span>
+                  <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+                    {primaryColor}
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {COLOR_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      title={hex}
+                      onClick={() => {
+                        setPrimaryColor(hex);
+                        setOpenPopover(null);
+                      }}
+                      className={cn(
+                        "h-5 w-5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
+                        primaryColor.toLowerCase() === hex
+                          ? "border-primary ring-2 ring-primary ring-offset-1 ring-offset-card scale-110"
+                          : hex === "#ffffff"
+                            ? "border-slate-300"
+                            : "border-border",
+                      )}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                <label className="flex items-center justify-between border-t border-border/70 pt-2 text-[11px] text-muted-foreground cursor-pointer">
+                  <span>Custom color</span>
+                  <input
+                    type="color"
+                    value={primaryColor}
+                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    title="Custom color"
+                    className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0"
+                  />
+                </label>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Fill / Background Mask Color */}
+        {/* Fill / Background Mask Color Popover */}
         {showFillControls && (
-          <div className="flex items-center gap-1.5 border-l border-border/70 pl-2.5">
-            <span className="text-muted-foreground">
-              {effectiveType === "whiteout"
-                ? "Redact Fill:"
-                : effectiveType === "text-edit" || effectiveType === "text"
-                  ? "Bg Mask:"
-                  : "Fill:"}
-            </span>
-            {effectiveType !== "whiteout" && (
-              <button
-                type="button"
-                title="Transparent (no fill)"
-                onClick={() => setFill("")}
-                className={cn(
-                  "flex h-5 w-5 items-center justify-center rounded-md border transition-colors cursor-pointer",
-                  !fillColor
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-card text-muted-foreground hover:bg-secondary",
-                )}
-              >
-                <Ban className="h-3 w-3" />
-              </button>
+          <div
+            className={cn(
+              "relative shrink-0",
+              !showPrimaryColor && "border-l border-border/70 pl-2",
             )}
-            {BG_COLOR_SWATCHES.map((hex) => (
-              <button
-                key={hex}
-                type="button"
-                title={hex}
-                onClick={() => setFill(hex)}
-                className={cn(
-                  "h-4 w-4 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                  fillColor.toLowerCase() === hex
-                    ? "border-primary ring-2 ring-primary ring-offset-1 ring-offset-background scale-110"
-                    : hex === "#ffffff" || hex === "#f3f4f6"
-                      ? "border-slate-300"
-                      : "border-border",
-                )}
-                style={{ backgroundColor: hex }}
-              />
-            ))}
-            <input
-              type="color"
-              value={fillColor || "#ffffff"}
-              onChange={(e) => setFill(e.target.value)}
-              title="Custom fill color"
-              className="h-5 w-5 cursor-pointer rounded-md border border-border bg-transparent p-0"
-            />
+          >
+            <button
+              type="button"
+              onClick={() => togglePopover("fill")}
+              title={fillFullLabel}
+              className={cn(
+                "flex h-7 items-center gap-1.5 rounded-lg border px-2 text-xs transition-colors cursor-pointer",
+                openPopover === "fill"
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-border/80 bg-card text-foreground hover:bg-secondary/70",
+              )}
+            >
+              {fillColor ? (
+                <span
+                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15 dark:border-white/25 shadow-2xs"
+                  style={{ backgroundColor: fillColor }}
+                />
+              ) : (
+                <Ban className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="hidden sm:inline text-muted-foreground">
+                {fillShortLabel}
+              </span>
+              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+            </button>
+
+            {openPopover === "fill" && (
+              <div className="absolute left-0 top-9 z-50 w-52 rounded-xl border border-border bg-card p-3 shadow-xl space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {fillFullLabel}
+                  </span>
+                  <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+                    {fillColor || "None"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {effectiveType !== "whiteout" && (
+                    <button
+                      type="button"
+                      title="Transparent (no fill)"
+                      onClick={() => {
+                        setFill("");
+                        setOpenPopover(null);
+                      }}
+                      className={cn(
+                        "flex h-5 w-5 items-center justify-center rounded-full border transition-colors cursor-pointer",
+                        !fillColor
+                          ? "border-primary bg-primary/10 text-primary ring-2 ring-primary ring-offset-1 ring-offset-card"
+                          : "border-border bg-background text-muted-foreground hover:bg-secondary",
+                      )}
+                    >
+                      <Ban className="h-3 w-3" />
+                    </button>
+                  )}
+                  {BG_COLOR_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      title={hex}
+                      onClick={() => {
+                        setFill(hex);
+                        setOpenPopover(null);
+                      }}
+                      className={cn(
+                        "h-5 w-5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
+                        fillColor.toLowerCase() === hex
+                          ? "border-primary ring-2 ring-primary ring-offset-1 ring-offset-card scale-110"
+                          : hex === "#ffffff" || hex === "#f3f4f6"
+                            ? "border-slate-300"
+                            : "border-border",
+                      )}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                <label className="flex items-center justify-between border-t border-border/70 pt-2 text-[11px] text-muted-foreground cursor-pointer">
+                  <span>Custom fill</span>
+                  <input
+                    type="color"
+                    value={fillColor || "#ffffff"}
+                    onChange={(e) => setFill(e.target.value)}
+                    title="Custom fill color"
+                    className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0"
+                  />
+                </label>
+              </div>
+            )}
           </div>
         )}
 
         {/* Stroke Width */}
         {showStrokeWidth && (
-          <div className="flex items-center gap-1.5 border-l border-border/70 pl-2.5">
-            <span className="text-muted-foreground">Width:</span>
+          <div className="flex shrink-0 items-center gap-1.5 border-l border-border/70 pl-2">
+            <span className="text-muted-foreground">W:</span>
             <input
               type="range"
               min={1}
@@ -803,7 +1018,8 @@ export function PropertiesBar({
                 if (selectedItem) onUpdateSelected({ strokeWidth: val });
                 else onUpdateDefaults({ strokeWidth: val });
               }}
-              className="w-16 accent-primary cursor-pointer"
+              className="w-14 accent-primary cursor-pointer"
+              title="Stroke width"
             />
             <span className="w-7 rounded bg-secondary px-1 py-0.5 text-center font-mono text-[10px] tabular-nums text-foreground">
               {strokeWidth}pt
@@ -813,8 +1029,8 @@ export function PropertiesBar({
 
         {/* Opacity */}
         {showOpacity && (
-          <div className="flex items-center gap-1.5 border-l border-border/70 pl-2.5">
-            <span className="text-muted-foreground">Opacity:</span>
+          <div className="flex shrink-0 items-center gap-1.5 border-l border-border/70 pl-2">
+            <span className="hidden 2xl:inline text-muted-foreground">Opacity:</span>
             <input
               type="range"
               min={10}
@@ -826,36 +1042,39 @@ export function PropertiesBar({
                 if (selectedItem) onUpdateSelected({ opacity: val });
                 else onUpdateDefaults({ opacity: val });
               }}
-              className="w-16 accent-primary cursor-pointer"
+              className="w-14 accent-primary cursor-pointer"
+              title="Opacity"
             />
-            <span className="w-9 rounded bg-secondary px-1 py-0.5 text-center font-mono text-[10px] tabular-nums text-foreground">
+            <span className="w-8 rounded bg-secondary px-1 py-0.5 text-center font-mono text-[10px] tabular-nums text-foreground">
               {Math.round(opacity * 100)}%
             </span>
           </div>
         )}
       </div>
 
-      {/* Brand Kit + Selected Item Actions */}
-      <div className="flex items-center gap-1.5">
+      {/* Right: Brand Kit + Selected Item Actions */}
+      <div className="flex shrink-0 flex-nowrap items-center gap-1">
         <div className="relative">
           <Button
             type="button"
-            variant={brandKitOpen ? "secondary" : "outline"}
+            variant={openPopover === "brand-kit" ? "secondary" : "outline"}
             size="sm"
-            className="h-7 rounded-lg px-2.5 text-xs gap-1.5"
-            onClick={() => setBrandKitOpen((o) => !o)}
+            className="h-7 rounded-lg px-2 text-xs gap-1.5 whitespace-nowrap"
+            onClick={() => togglePopover("brand-kit")}
             title="Open saved Brand Kit colors & stamp"
           >
             <Palette className="h-3.5 w-3.5 text-primary" />
-            Brand Kit
+            <span className="hidden lg:inline">Brand Kit</span>
           </Button>
-          {brandKitOpen && (
-            <div className="absolute right-0 top-9 z-40 w-72 rounded-xl border border-border bg-card p-3.5 shadow-xl space-y-3">
+          {openPopover === "brand-kit" && (
+            <div className="absolute right-0 top-9 z-50 w-72 rounded-xl border border-border bg-card p-3.5 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-foreground">Saved Brand Kit</span>
+                <span className="text-xs font-semibold text-foreground">
+                  Saved Brand Kit
+                </span>
                 <button
                   type="button"
-                  onClick={() => setBrandKitOpen(false)}
+                  onClick={() => setOpenPopover(null)}
                   className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   Close
@@ -870,7 +1089,9 @@ export function PropertiesBar({
                   ] as const
                 ).map(({ key, label }) => (
                   <div key={key} className="space-y-1">
-                    <span className="block text-[10px] text-muted-foreground">{label}</span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      {label}
+                    </span>
                     <div className="flex items-center gap-1">
                       <input
                         type="color"
@@ -914,7 +1135,7 @@ export function PropertiesBar({
                           brandKit.stampText.trim() || "APPROVED",
                           brandKit.primaryColor,
                         );
-                        setBrandKitOpen(false);
+                        setOpenPopover(null);
                       }}
                     >
                       Drop Stamp
@@ -926,59 +1147,59 @@ export function PropertiesBar({
           )}
         </div>
 
-      {/* Selected Item Actions */}
-      {selectedItem && (
-        <div className="flex items-center gap-1">
-          {selectedItem.type === "text-edit" && selectedItem.originalText && (
+        {/* Selected Item Actions */}
+        {selectedItem && (
+          <div className="flex shrink-0 items-center gap-0.5 border-l border-border/70 pl-1.5">
+            {selectedItem.type === "text-edit" && selectedItem.originalText && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
+                title="Restore original PDF text"
+                onClick={() => onUpdateSelected({ text: selectedItem.originalText })}
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span className="hidden xl:inline">Restore</span>
+              </Button>
+            )}
+            {isSelectedGraphicOverlay && selectedItem.maskRect && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
+                title="Remove replacement and restore original PDF graphic"
+                onClick={onRestoreOriginalGraphic}
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span className="hidden xl:inline">Restore</span>
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 rounded-lg px-2 text-xs gap-1"
-              title="Restore original PDF text"
-              onClick={() => onUpdateSelected({ text: selectedItem.originalText })}
+              className="h-7 rounded-lg px-2 text-xs gap-1 whitespace-nowrap"
+              title="Duplicate (Ctrl+D)"
+              onClick={onDuplicateSelected}
             >
-              <RotateCcw className="h-3 w-3" />
-              Restore
+              <Copy className="h-3 w-3" />
+              <span className="hidden 2xl:inline">Duplicate</span>
             </Button>
-          )}
-          {isSelectedGraphicOverlay && selectedItem.maskRect && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 rounded-lg px-2 text-xs gap-1"
-              title="Remove replacement and restore original PDF graphic"
-              onClick={onRestoreOriginalGraphic}
+              className="h-7 rounded-lg px-2 text-xs gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive whitespace-nowrap"
+              title="Delete (Del)"
+              onClick={onDeleteSelected}
             >
-              <RotateCcw className="h-3 w-3" />
-              Restore Original
+              <Trash2 className="h-3 w-3" />
+              <span className="hidden 2xl:inline">Delete</span>
             </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-lg px-2 text-xs gap-1"
-            title="Duplicate (Ctrl+D)"
-            onClick={onDuplicateSelected}
-          >
-            <Copy className="h-3 w-3" />
-            Duplicate
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 rounded-lg px-2 text-xs gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            title="Delete (Del)"
-            onClick={onDeleteSelected}
-          >
-            <Trash2 className="h-3 w-3" />
-            Delete
-          </Button>
-        </div>
-      )}
+          </div>
+        )}
       </div>
     </div>
   );

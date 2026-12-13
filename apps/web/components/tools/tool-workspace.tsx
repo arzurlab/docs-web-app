@@ -347,107 +347,82 @@ function ToolWorkspaceInner({
           isFullscreen ? "h-screen overflow-hidden" : "min-h-[calc(100vh-4rem)]",
         )}
       >
-        {/* Tool Header: Compact bar in Fullscreen, airy contained page header otherwise */}
-        {isFullscreen ? (
-          <div className="shrink-0 border-b border-border/80 bg-card/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <div
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-current/15 shadow-xs",
-                    catStyle.iconBg,
-                  )}
+        {/* Compact Single-Row Studio Header Bar */}
+        <header className="flex min-h-[52px] w-full shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-card/85 px-4 py-2 backdrop-blur-sm sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            {!isFullscreen && (
+              <>
+                <Link
+                  href="/tools"
+                  className="shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <DynamicToolIcon name={tool.icon} className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <h1 className="truncate text-base font-bold tracking-tight">{tool.name}</h1>
-                </div>
-              </div>
+                  All Tools
+                </Link>
+                <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground/50">
+                  /
+                </span>
+              </>
+            )}
+            <div
+              className={cn(
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-current/15 shadow-2xs",
+                catStyle.iconBg,
+              )}
+            >
+              <DynamicToolIcon name={tool.icon} className="h-4 w-4" />
+            </div>
+            <h1 className="truncate text-sm font-semibold tracking-tight sm:shrink-0 sm:text-base">
+              {tool.name}
+            </h1>
+            <span aria-hidden="true" className="hidden shrink-0 text-muted-foreground/40 lg:inline">
+              &middot;
+            </span>
+            <p className="hidden truncate text-xs text-muted-foreground lg:inline">
+              {tool.shortDescription}
+            </p>
+          </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="rounded-full bg-secondary/50 px-2.5 py-0.5 text-[11px] font-medium">
-                  Max {formatBytes(effectiveMaxFileSizeBytes)}
-                </Badge>
-                <Badge variant="outline" className="rounded-full bg-secondary/50 px-2.5 py-0.5 text-[11px] font-medium">
-                  Up to {effectiveMaxFilesCount} file{effectiveMaxFilesCount > 1 ? "s" : ""}
-                </Badge>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleWorkspaceFullscreen}
-                  title="Exit Fullscreen (Esc)"
-                  className="h-7 gap-1.5 rounded-full px-3 text-xs"
-                >
+          <div className="flex shrink-0 items-center gap-2">
+            <Badge
+              variant="outline"
+              className="hidden rounded-full bg-secondary/40 px-2.5 py-0.5 text-[11px] font-medium sm:inline-flex"
+            >
+              Max {formatBytes(effectiveMaxFileSizeBytes)}
+            </Badge>
+            <Badge
+              variant="outline"
+              className="hidden rounded-full bg-secondary/40 px-2.5 py-0.5 text-[11px] font-medium md:inline-flex"
+            >
+              Up to {effectiveMaxFilesCount} file{effectiveMaxFilesCount > 1 ? "s" : ""}
+            </Badge>
+            {!isFullscreen && !(effectiveAccessLevel === "PUBLIC_GUEST" && effectiveGuestEnabled) && (
+              <Badge variant="warning" className="gap-1 rounded-full px-2.5 py-0.5 text-[11px]">
+                <Lock className="h-3 w-3" />
+                Account Required
+              </Badge>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={toggleWorkspaceFullscreen}
+              title={isFullscreen ? "Exit Fullscreen (Esc)" : "Enter Fullscreen"}
+              className="h-7 gap-1.5 rounded-full bg-card/70 px-3 text-xs whitespace-nowrap"
+            >
+              {isFullscreen ? (
+                <>
                   <Minimize2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Exit Fullscreen</span>
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <header className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-6 pb-3 sm:px-6">
-            <div className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Link href="/tools" className="transition-colors hover:text-foreground">
-                All Tools
-              </Link>
-              <span>/</span>
-              <span className="truncate font-medium text-foreground">{tool.name}</span>
-            </div>
-
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-                <div
-                  className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-current/15 shadow-xs",
-                    catStyle.iconBg,
-                  )}
-                >
-                  <DynamicToolIcon name={tool.icon} className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 space-y-0.5">
-                  <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{tool.name}</h1>
-                  <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                    {tool.description}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Badge
-                  variant="outline"
-                  className="rounded-full bg-card/70 px-2.5 py-0.5 text-[11px] font-medium"
-                >
-                  Max {formatBytes(effectiveMaxFileSizeBytes)}
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="rounded-full bg-card/70 px-2.5 py-0.5 text-[11px] font-medium"
-                >
-                  Up to {effectiveMaxFilesCount} file{effectiveMaxFilesCount > 1 ? "s" : ""}
-                </Badge>
-                {!(effectiveAccessLevel === "PUBLIC_GUEST" && effectiveGuestEnabled) && (
-                  <Badge variant="warning" className="gap-1 rounded-full px-2.5 py-0.5 text-[11px]">
-                    <Lock className="h-3 w-3" />
-                    Account Required
-                  </Badge>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleWorkspaceFullscreen}
-                  title="Enter Fullscreen"
-                  className="h-7 gap-1.5 rounded-full bg-card/70 px-3 text-xs"
-                >
+                </>
+              ) : (
+                <>
                   <Maximize2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Fullscreen</span>
-                </Button>
-              </div>
-            </div>
-          </header>
-        )}
+                </>
+              )}
+            </Button>
+          </div>
+        </header>
 
         {/* Full-Screen Feature Stage */}
         <div className="flex flex-1 min-h-0 flex-col w-full">
@@ -547,8 +522,8 @@ function ToolWorkspaceInner({
                   <span className="uppercase tracking-wider">{tool.categorySlug.replace("-", " ")}</span>
                 </div>
                 <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{tool.name}</h2>
-                <p className="mx-auto max-w-xl text-sm text-muted-foreground">
-                  {tool.shortDescription}
+                <p className="mx-auto max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  {tool.description}
                 </p>
               </div>
               <div className="w-full">
@@ -614,7 +589,12 @@ function ToolWorkspaceInner({
               </div>
 
               {/* Right Column: Sticky 370px Options Sidebar + Sticky Primary CTA */}
-              <aside className="flex flex-col border-t lg:border-t-0 lg:border-l border-border/80 bg-card/90 backdrop-blur-md lg:sticky lg:top-0 lg:h-[calc(100vh-8.25rem)]">
+              <aside
+                className={cn(
+                  "flex flex-col border-t lg:border-t-0 lg:border-l border-border/80 bg-card/90 backdrop-blur-md lg:sticky lg:top-0",
+                  isFullscreen ? "lg:h-[calc(100vh-3.25rem)]" : "lg:h-[calc(100vh-7.25rem)]",
+                )}
+              >
                 {/* Sidebar Header */}
                 <div className="shrink-0 border-b border-border/80 px-5 py-4">
                   <div className="flex items-center justify-between gap-2">
@@ -634,10 +614,10 @@ function ToolWorkspaceInner({
                     </Badge>
                   </div>
                   <p className="mt-1.5 text-xs text-muted-foreground">
-                    Total input: <span className="font-medium text-foreground tabular-nums">{formatBytes(totalStagedBytes)}</span> &bull;{" "}
-                    <code className="rounded bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px]">
-                      {tool.processingEngine}
-                    </code>
+                    Total input:{" "}
+                    <span className="font-medium text-foreground tabular-nums">
+                      {formatBytes(totalStagedBytes)}
+                    </span>
                   </p>
                 </div>
 

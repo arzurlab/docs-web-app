@@ -34,14 +34,16 @@ import { getCategoryStyle } from "@/components/tools/tool-card";
 import { useSessionStore } from "@/hooks/use-session-store";
 import { cn } from "@/lib/utils";
 
-const QUICK_TOOL_LINKS = [
-  { label: "Merge PDF", href: "/tools/merge-pdf" },
-  { label: "Split PDF", href: "/tools/split-pdf" },
-  { label: "Compress", href: "/tools/compress-pdf" },
-  { label: "Edit PDF", href: "/tools/edit-pdf" },
+const QUICK_TOOL_LINKS: Array<{
+  label: string;
+  href: string;
+  desktopOnlyXl?: boolean;
+}> = [
+  { label: "Merge PDF", href: "/tools/merge-pdf", desktopOnlyXl: true },
+  { label: "Split PDF", href: "/tools/split-pdf", desktopOnlyXl: true },
+  { label: "Compress", href: "/tools/compress-pdf", desktopOnlyXl: true },
+  { label: "Edit PDF", href: "/tools/edit-pdf", desktopOnlyXl: true },
   { label: "Workflows", href: "/workflows" },
-  { label: "Sign PDF", href: "/tools/sign-pdf", desktopOnlyXl: true },
-  { label: "PDF to Word", href: "/tools/pdf-to-word", desktopOnlyXl: true },
 ];
 
 function ActiveNavLinks({ onNavigate }: { onNavigate?: () => void }) {
@@ -61,10 +63,10 @@ function ActiveNavLinks({ onNavigate }: { onNavigate?: () => void }) {
             href={item.href}
             onClick={onNavigate}
             className={cn(
-              "rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors whitespace-nowrap",
+              "inline-flex shrink-0 items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors whitespace-nowrap",
               item.desktopOnlyXl && "hidden xl:inline-flex",
               active
-                ? "bg-primary/10 text-primary"
+                ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/25"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
@@ -158,7 +160,7 @@ function SiteHeaderInner() {
       <div
         className={cn(
           "flex h-16 items-center justify-between gap-3 px-4 sm:px-6",
-          isToolFeaturePage ? "w-full" : "mx-auto max-w-7xl",
+          isToolFeaturePage ? "w-full" : "mx-auto max-w-[1440px]",
         )}
       >
         {/* Brand */}
@@ -174,7 +176,7 @@ function SiteHeaderInner() {
         </Link>
 
         {/* Main Navigation */}
-        <nav className="hidden lg:flex items-center gap-0.5">
+        <nav className="hidden lg:flex min-w-0 items-center gap-1">
           <button
             ref={megaTriggerRef}
             type="button"
@@ -182,23 +184,23 @@ function SiteHeaderInner() {
             aria-haspopup="true"
             onClick={() => setMegaMenuOpen((prev) => !prev)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap",
               megaMenuOpen || pathname === "/tools"
-                ? "bg-primary/10 text-primary"
+                ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/25"
                 : "text-foreground hover:bg-secondary",
             )}
           >
-            <LayoutGrid className="h-4 w-4" />
+            <LayoutGrid className="h-4 w-4 shrink-0" />
             All Tools
             <ChevronDown
               className={cn(
-                "h-3.5 w-3.5 transition-transform duration-200",
+                "h-3.5 w-3.5 shrink-0 transition-transform duration-200",
                 megaMenuOpen && "rotate-180",
               )}
             />
           </button>
 
-          <div className="mx-1 h-4 w-px bg-border" />
+          <div className="mx-1 h-4 w-px shrink-0 bg-border" />
 
           <Suspense
             fallback={QUICK_TOOL_LINKS.map((item) => (
@@ -206,7 +208,7 @@ function SiteHeaderInner() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground whitespace-nowrap",
+                  "inline-flex shrink-0 items-center rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground whitespace-nowrap",
                   item.desktopOnlyXl && "hidden xl:inline-flex",
                 )}
               >
@@ -234,15 +236,15 @@ function SiteHeaderInner() {
           {!isLoaded ? (
             <div className="h-9 w-28 animate-pulse rounded-lg bg-secondary" />
           ) : !isAuthenticated ? (
-            <div className="hidden sm:flex items-center gap-2">
-              <Badge variant="success" className="hidden xl:inline-flex gap-1 py-1">
+            <div className="hidden sm:flex shrink-0 items-center gap-2">
+              <Badge variant="success" className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap gap-1 py-1">
                 <Sparkles className="h-3 w-3" />
                 Guest Mode
               </Badge>
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="sm" className="whitespace-nowrap shrink-0" asChild>
                 <a href="/api/auth/login?redirect=/dashboard">Sign In</a>
               </Button>
-              <Button size="sm" asChild>
+              <Button size="sm" className="whitespace-nowrap shrink-0" asChild>
                 <Link href="/signup">Create Account</Link>
               </Button>
             </div>
@@ -566,7 +568,7 @@ function SiteHeaderInner() {
 function SiteHeaderFallback() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6" />
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6" />
     </header>
   );
 }

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Move, PenTool, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ensureEditorFontLoaded } from "./font-loader";
 import { extractDetectedGraphicBlocks } from "./image-extraction";
 import {
   extractDetectedTextBlocks,
@@ -175,6 +176,16 @@ export function PdfPageCanvas({
   const [pendingGraphicDrag, setPendingGraphicDrag] = useState<PendingGraphicDrag | null>(null);
   const [drawDraft, setDrawDraft] = useState<DrawDraft | null>(null);
   const [freehandPoints, setFreehandPoints] = useState<Array<{ x: number; y: number }> | null>(null);
+
+  // Lazily load web fonts for any active overlay or current tool default
+  useEffect(() => {
+    ensureEditorFontLoaded(styleDefaults.fontFamily);
+    for (const ov of overlays) {
+      if (ov.fontFamily) {
+        ensureEditorFontLoaded(ov.fontFamily);
+      }
+    }
+  }, [overlays, styleDefaults.fontFamily]);
 
   // Render PDF page on HiDPI canvas
   useEffect(() => {

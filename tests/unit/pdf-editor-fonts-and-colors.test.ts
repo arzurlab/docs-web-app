@@ -1,5 +1,12 @@
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { PDF_EDITOR_FONT_FAMILIES, PDF_EDITOR_FONT_OPTIONS } from "@ekasaar/shared";
+import { executePdfTool } from "@ekasaar/processing";
+import {
+  PDF_EDITOR_FONT_CATEGORIES,
+  PDF_EDITOR_FONT_FAMILIES,
+  PDF_EDITOR_FONT_OPTIONS,
+} from "@ekasaar/shared";
+import { PdfEditorOptionsSchema } from "@ekasaar/validation";
 import {
   inferFontStyle,
   sampleTextBlockColorsFromPixels,
@@ -40,19 +47,77 @@ function makeSolidImage(
 }
 
 describe("PDF editor font inference, CSS mapping, and color sampling", () => {
-  it("maps all expanded font families to CSS stacks", () => {
-    expect(PDF_EDITOR_FONT_FAMILIES).toEqual([
-      "helvetica",
-      "inter",
-      "roboto",
-      "times",
-      "georgia",
-      "courier",
+  it("maps all curated font families and categories to CSS stacks and passes Zod validation", () => {
+    expect(PDF_EDITOR_FONT_FAMILIES).toHaveLength(25);
+    expect(PDF_EDITOR_FONT_OPTIONS).toHaveLength(25);
+    expect(PDF_EDITOR_FONT_CATEGORIES.map((c) => c.id)).toEqual([
+      "sans-serif",
+      "serif",
+      "display",
+      "monospace",
+      "khmer",
     ]);
-    expect(PDF_EDITOR_FONT_OPTIONS).toHaveLength(6);
-    for (const family of PDF_EDITOR_FONT_FAMILIES) {
-      expect(fontFamilyToCss(family).length).toBeGreaterThan(5);
+
+    const categoryIds = new Set(PDF_EDITOR_FONT_CATEGORIES.map((c) => c.id));
+    for (const opt of PDF_EDITOR_FONT_OPTIONS) {
+      expect(categoryIds.has(opt.category)).toBe(true);
+      expect(fontFamilyToCss(opt.value).length).toBeGreaterThan(5);
+      expect(["helvetica", "times", "courier"]).toContain(opt.pdfFallback);
     }
+
+    const parsed = PdfEditorOptionsSchema.parse({
+      overlays: PDF_EDITOR_FONT_FAMILIES.map((fontFamily, idx) => ({
+        type: "text",
+        page: 1,
+        x: 36,
+        y: 36 + idx * 14,
+        text: `Sample ${fontFamily}`,
+        fontFamily,
+      })),
+    });
+    expect(parsed.overlays).toHaveLength(25);
+  });
+
+  it("exports a PDF cleanly using every curated font family", async () => {
+    const srcDoc = await PDFDocument.create();
+    const stdFont = await srcDoc.embedFont(StandardFonts.Helvetica);
+    const page = srcDoc.addPage([595, 842]);
+    page.drawText("Font export test", { x: 48, y: 780, size: 14, font: stdFont });
+    const srcBuf = Buffer.from(await srcDoc.save());
+
+    const out = await executePdfTool({
+      jobId: "test-all-fonts",
+      toolSlug: "edit-pdf",
+      inputs: [
+        {
+          id: "sample.pdf",
+          originalName: "sample.pdf",
+          safeName: "sample.pdf",
+          extension: "pdf",
+          mimeType: "application/pdf",
+          buffer: srcBuf,
+        },
+      ],
+      auxiliaryInputs: [],
+      options: {
+        overlays: PDF_EDITOR_FONT_FAMILIES.map((fontFamily, idx) => ({
+          type: "text",
+          page: 1,
+          x: 40,
+          y: 40 + idx * 24,
+          text: `Hello ${fontFamily}`,
+          fontFamily,
+          fontSize: 12,
+          bold: idx % 2 === 1,
+          italic: idx % 3 === 1,
+        })),
+      },
+      onProgress: async () => undefined,
+    });
+
+    expect(out.extension).toBe("pdf");
+    const exported = await PDFDocument.load(out.buffer);
+    expect(exported.getPageCount()).toBe(1);
   });
 
   it("infers font family, bold, and italic from PDF font names and styles", () => {
@@ -65,6 +130,36 @@ describe("PDF editor font inference, CSS mapping, and color sampling", () => {
       fontFamily: "roboto",
       bold: false,
       italic: true,
+    });
+    expect(inferFontStyle("OpenSans-SemiBold", "sans-serif")).toEqual({
+      fontFamily: "open-sans",
+      bold: true,
+      italic: false,
+    });
+    expect(inferFontStyle("PlayfairDisplay-Italic", "serif")).toEqual({
+      fontFamily: "playfair-display",
+      bold: false,
+      italic: true,
+    });
+    expect(inferFontStyle("JetBrainsMono-Bold", "monospace")).toEqual({
+      fontFamily: "jetbrains-mono",
+      bold: true,
+      italic: false,
+    });
+    expect(inferFontStyle("NotoSansKhmer-Regular", "sans-serif")).toEqual({
+      fontFamily: "noto-sans-khmer",
+      bold: false,
+      italic: false,
+    });
+    expect(inferFontStyle("KantumruyPro-Bold", "sans-serif")).toEqual({
+      fontFamily: "kantumruy-pro",
+      bold: true,
+      italic: false,
+    });
+    expect(inferFontStyle("Battambang-Regular", "serif")).toEqual({
+      fontFamily: "battambang",
+      bold: false,
+      italic: false,
     });
     expect(inferFontStyle("Georgia-BoldItalic", "serif")).toEqual({
       fontFamily: "georgia",

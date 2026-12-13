@@ -413,24 +413,6 @@ export function SignatureStudio({ maxFileSizeBytes }: { maxFileSizeBytes: number
 
   return (
     <div className="flex flex-1 min-h-0 flex-col bg-background">
-      {/* Legal & Cryptographic Distinction Notice */}
-      <div className="flex shrink-0 items-start gap-2.5 border-b border-amber-500/20 bg-amber-500/[0.06] dark:bg-amber-500/10 px-4 py-2.5 sm:px-6 text-xs text-foreground">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-        <div className="leading-relaxed">
-          <span className="font-semibold">Electronic vs. Cryptographic Digital Signatures:</span>{" "}
-          <span className="text-muted-foreground">
-            This studio embeds a visual electronic signature representation onto your PDF page. It is
-            distinct from an X.509 PKI certificate-sealed cryptographic digital signature (
-            <code className="rounded bg-amber-500/10 px-1 py-0.5 font-mono text-[11px] text-foreground">
-              /Sig
-            </code>{" "}
-            PKCS#7 dictionary). Use{" "}
-            <strong className="text-foreground">Validate Structure &amp; Signatures</strong> to inspect
-            existing PKCS#7 certificates.
-          </span>
-        </div>
-      </div>
-
       {!pdfFile ? (
         <div className="flex flex-1 min-h-0 flex-col bg-slate-100/70 dark:bg-slate-950/50 p-4 sm:p-6">
           <FileDropzone
@@ -830,6 +812,10 @@ export function SignatureStudio({ maxFileSizeBytes }: { maxFileSizeBytes: number
                   </button>
                 </div>
               )}
+              <p className="flex items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
+                <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+                <span>Visual electronic signature (not a PKCS#7 X.509 certificate).</span>
+              </p>
             </div>
           </aside>
 

@@ -611,7 +611,7 @@ export function PdfEditorStudio({ maxFileSizeBytes }: { maxFileSizeBytes: number
       ref={containerRef}
       className={cn(
         "flex flex-1 min-h-0 flex-col overflow-hidden bg-background",
-        isFullscreen ? "h-screen" : "h-[calc(100vh-8.25rem)] min-h-[600px]",
+        isFullscreen ? "h-screen" : "h-[calc(100vh-6.75rem)] min-h-[600px]",
       )}
     >
       {/* Hidden image picker */}

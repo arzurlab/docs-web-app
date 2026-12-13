@@ -72,7 +72,11 @@ export function inferFontStyle(
   const combined = `${fontName ?? ""} ${styleFamily ?? ""}`.toLowerCase();
 
   let fontFamily: PdfEditorFontFamily = "helvetica";
-  if (
+  if (combined.includes("jetbrains")) {
+    fontFamily = "jetbrains-mono";
+  } else if (combined.includes("fira code") || combined.includes("firacode")) {
+    fontFamily = "fira-code";
+  } else if (
     combined.includes("courier") ||
     combined.includes("mono") ||
     combined.includes("consolas") ||
@@ -80,10 +84,44 @@ export function inferFontStyle(
     combined.includes("monaco")
   ) {
     fontFamily = "courier";
+  } else if (combined.includes("kantumruy")) {
+    fontFamily = "kantumruy-pro";
+  } else if (combined.includes("battambang")) {
+    fontFamily = "battambang";
+  } else if (combined.includes("khmer")) {
+    fontFamily = "noto-sans-khmer";
+  } else if (combined.includes("dancing script") || combined.includes("dancingscript")) {
+    fontFamily = "dancing-script";
+  } else if (combined.includes("pacifico")) {
+    fontFamily = "pacifico";
+  } else if (combined.includes("oswald")) {
+    fontFamily = "oswald";
   } else if (combined.includes("inter")) {
     fontFamily = "inter";
   } else if (combined.includes("roboto")) {
     fontFamily = "roboto";
+  } else if (combined.includes("open sans") || combined.includes("opensans")) {
+    fontFamily = "open-sans";
+  } else if (combined.includes("lato")) {
+    fontFamily = "lato";
+  } else if (combined.includes("poppins")) {
+    fontFamily = "poppins";
+  } else if (combined.includes("montserrat")) {
+    fontFamily = "montserrat";
+  } else if (combined.includes("jakarta")) {
+    fontFamily = "plus-jakarta-sans";
+  } else if (combined.includes("nunito")) {
+    fontFamily = "nunito";
+  } else if (combined.includes("source sans") || combined.includes("sourcesans")) {
+    fontFamily = "source-sans-3";
+  } else if (combined.includes("merriweather")) {
+    fontFamily = "merriweather";
+  } else if (combined.includes("playfair")) {
+    fontFamily = "playfair-display";
+  } else if (combined.includes("lora")) {
+    fontFamily = "lora";
+  } else if (combined.includes("pt serif") || combined.includes("ptserif")) {
+    fontFamily = "pt-serif";
   } else if (
     combined.includes("georgia") ||
     combined.includes("cambria") ||
